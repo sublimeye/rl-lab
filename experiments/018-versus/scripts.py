@@ -175,7 +175,7 @@ def main() -> None:
             (RUNS / f"{args.out}-table.json").write_text(json.dumps(res))
 
 
-NAMED = {"nobody": None, "as the courses do": Script(spread())}
+NAMED = {"nobody": None, "spread": Script(spread())}
 
 if __name__ == "__main__":
     main()

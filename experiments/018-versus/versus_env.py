@@ -262,13 +262,15 @@ def attack_inputs(f: VersusFleet, idx: np.ndarray) -> np.ndarray:
 
 
 class NetBrain:
-    """A trained attacker (a solo_net.SoloNet with N_ACT scores): its top order on offer."""
+    """A trained attacker (a solo_net.SoloNet with N_ACT scores): its top order on offer, or,
+    given an rng, one drawn from its probabilities (what a pilot practises against)."""
 
-    def __init__(self, net):
-        self.net = net
+    def __init__(self, net, rng=None):
+        self.net, self.rng = net, rng
 
     def __call__(self, f: VersusFleet, idx: np.ndarray) -> np.ndarray:
-        return self.net.act(attack_inputs(f, idx), f.order_mask(idx))
+        x, mask = attack_inputs(f, idx), f.order_mask(idx)
+        return self.net.act(x, mask) if self.rng is None else self.net.sample(x, mask, self.rng)
 
 
 class MixBrain:

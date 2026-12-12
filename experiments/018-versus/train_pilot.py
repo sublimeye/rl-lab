@@ -44,7 +44,11 @@ def worker(conn, names, total, lo, n, seed, hold, mix, reward, replay, timeout, 
     shms, (X, A, R, D, NEAR) = solo._shared(names, total)
     me = slice(lo, lo + n)
     against = json.loads(os.environ["VERSUS_AGAINST"])
-    brain = ve.MixBrain([fly_planner.brain_of(a) for a in against])
+    brains = [fly_planner.brain_of(a) for a in against]
+    for b in brains:
+        if isinstance(b, ve.NetBrain):  # trained ones draw their orders, so as not to be learned
+            b.rng = np.random.default_rng(seed + 5)  # by heart
+    brain = ve.MixBrain(brains)
     env = ve.VersusEnv(n, brain, float(os.environ["VERSUS_ARM"]), ve.se.FEAT, seed, hold,
                        reward, timeout, solo.MIXES[mix])  # fmt: skip
     f = env.fleet

@@ -65,6 +65,7 @@ const config = {
             <option value="1">Real time</option>
           </select>
         </label>
+        <label class="check"><input class="told" type="checkbox" checked /> Show what the pilot is told</label>
         <label class="check"><input class="same" type="checkbox" /> Replay the same course</label>
       </div>
       <p class="tally muted" aria-live="polite"></p>
@@ -72,6 +73,7 @@ const config = {
   </rl-versus>
   <p class="legend muted">
     <span><i class="key you"></i>The threat you steer</span>
+    <span><i class="key told"></i>What the pilot is told: where the threat would pass if neither turned, and how wide</span>
     <span><i class="key drop"></i>Where your next shot appears, 34 m ahead of the drone</span>
     <span><i class="key reach"></i>How far either side a frog can strike</span>
   </p>
@@ -264,6 +266,12 @@ const config = {
     border-radius: 50%;
     border: 1.5px dashed var(--lava);
   }
+  .key.told {
+    width: 1.3rem;
+    height: 0;
+    vertical-align: 0.25em;
+    border-top: 2px dashed var(--ink);
+  }
   .key.reach {
     border-inline: 1.5px dashed var(--leaf);
     background: color-mix(in srgb, var(--leaf) 12%, transparent);
@@ -358,8 +366,7 @@ const config = {
       this.scene.addEventListener('pointerdown', (e) => {
         at(e);
         if (!this.isYou()) return;
-        if (this.phase !== 'fly') return this.go();
-        this.shoot();
+        this.tap();
       });
       // a finger lifted, or a mouse off the picture: the threat homes by itself
       this.scene.addEventListener('pointerup', (e) => e.pointerType !== 'mouse' && (this.pointer = null));
@@ -463,8 +470,7 @@ const config = {
       } else if (down && (k === ' ' || k === 'enter')) {
         e.preventDefault();
         if (e.repeat) return;
-        if (this.phase === 'fly') this.shoot();
-        else this.go();
+        this.tap();
       } else if (down && (k === 'b' || k === 'm')) {
         this.q<HTMLInputElement>(`.weapons input[value="${k === 'm' ? 1 : 0}"]`).checked = true;
       }
@@ -474,6 +480,13 @@ const config = {
     height() {
       const y = this.pointer && this.cam ? this.cam.cy - (this.pointer.py - this.scene.clientHeight / 2) / this.cam.scale : this.aimY;
       return Math.max(LOW, Math.min(HIGH, y));
+    }
+
+    /** A click on the scene or the space bar: launch, or start a duel (not by accident, with a
+     * click meant for the one that has just ended). */
+    tap() {
+      if (this.phase === 'fly') this.shoot();
+      else if (performance.now() > this.nextAt - 1800) this.go();
     }
 
     shoot() {
@@ -623,6 +636,7 @@ const config = {
         if (h.kind === 1) drawMissile(ctx, cam, h, c, this.clock);
         if (k === mine) this.ring(ctx, x, y, false);
       });
+      if (this.q<HTMLInputElement>('.told').checked && this.phase === 'fly') for (const h of ps) if (h.on) this.told(ctx, cam, s, h);
       if (this.isYou() && this.phase !== 'over') this.aim(ctx, cam, s.x, mine >= 0 ? ps[mine] : null, size);
       if (this.phase === 'fly') this.thought(ctx, cam, s, size);
       this.drawRoute(s.x, ps);
@@ -636,6 +650,43 @@ const config = {
       ctx.beginPath();
       ctx.arc(x, y, 15, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.restore();
+    }
+
+    /** The closest approach in the pilot's inputs: both flown straight on from here, where the
+     * threat would be when nearest, and the gap to where the drone would be. */
+    told(ctx: CanvasRenderingContext2D, cam: Cam, s: { x: number; y: number }, h: P) {
+      const c = this.colors;
+      const d = this.d;
+      const [dx, dy, rvx, rvy] = [h.x - s.x, h.y - s.y, h.vx - d.vx, h.vy - d.vy];
+      const t = -(dx * rvx + dy * rvy) / Math.max(rvx * rvx + rvy * rvy, 1e-6);
+      if (t <= 0.05 || t > 4) return;
+      const [x, y] = [cam.X(h.x + h.vx * t), cam.Y(h.y + h.vy * t)];
+      const [u, v] = [cam.X(s.x + d.vx * t), cam.Y(s.y + d.vy * t)];
+      ctx.save();
+      ctx.strokeStyle = c.ink;
+      ctx.fillStyle = c.ink;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 1.3;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(cam.X(h.x), cam.Y(h.y));
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(u, v);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(u, v, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.9;
+      ctx.font = '700 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = y > v ? 'top' : 'bottom';
+      ctx.fillText(`${fmt(Math.hypot(dx + rvx * t, dy + rvy * t))} m`, x, y + (y > v ? 5 : -5));
       ctx.restore();
     }
 

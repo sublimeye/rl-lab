@@ -104,3 +104,42 @@ brain changes.** So a hit can't be put down to a faster missile.
   pilot practises against every attacker so far, then a *fresh* attacker from nothing. The measure is
   how many flights a fresh attacker with 5 minutes stops (posts 4 and 5: beating the old opponent
   proves little).
+- 2026-12-11, is `atk1` survivable (45 duels, 61000 up): pilot 0, planner expecting plain homing 26, planner
+  that knows the attacker's brain 45. So it is clever, not impossible, and training the pilot makes sense.
+- **Step 5, hypothesis:** the pilot's inputs hold what it needs (three frames of each threat, so it can
+  see a missile turning), so practice should teach it to keep away from a missile that is still near
+  even when it is set to pass. It may cost landings on post 17's courses. `rounds.sh`: round 0 is a fresh
+  5-minute attacker (`a0`) against post 17's pilot; each round is 20 minutes of pilot practice (half duels
+  against every attacker so far and two scripts, half post 17's courses), then a fresh attacker.
+  In practice trained attackers draw their orders, so the pilot can't learn one by heart.
+- Stop rules: dev courses under 940 of 1,000 after a round, or no gain against `a0` after round 1: stop and
+  look. At most 3 rounds (about 80 minutes) before deciding.
+- 2026-12-11, round 1. `a0` (fresh, 5 minutes) stops 1,988 of 2,000 flights of post 17's pilot. After 20 minutes of
+  practice the pilot (`p1`) lands 395 of 400 against `a0` (it was 1), 393 against the best script (31), 382
+  against the spread (343), and still 976 of 1,000 dev courses. Then a fresh attacker (`a1`) stops 1,956 of
+  2,000 flights of `p1`. So the defence holds against what it practised against and not against a new opponent.
+  What did change: `a1` needs more shots. Allowed one missile it stops 320 of 400 (`a0` against
+  post 17's pilot: 382). `a1` against post 17's pilot stops only 84: it learned `p1`'s habits, not flying.
+- A made-up pointer player (`pointer.mjs`, 400 duels against post 17's pilot): pointing a missile at the drone
+  stops 39, a feint with quick hands 131, a feint 0.2 s late 96; birds hardly ever.
+- Rounds 2 and 3, as planned. Hypothesis: each fresh attacker does a little worse, most of all with one
+  missile. If a3 still stops over 90%, say so in the post and stop there: that is the finding.
+- 2026-12-11, round 2. `p2` lands 400, 396 and 398 of 400 against `a0`, `a1` and the best script, and 979 of 1,000 dev
+  courses. A fresh attacker, `a2`, stops 1,795 of 2,000, slower to learn and with some birds now. So far
+  fresh attackers stop 1,988, 1,956, 1,795.
+- **Decision:** the final duels use 1,000 courses (70000 to 70999), not the 200 planned: a duel costs
+  almost nothing for a network. Still flown once, after everything is chosen. The planner's duels stay at 45.
+- 2026-12-11, round 3. `p3` lands 400, 396, 390 and 396 of 400 against `a0`, `a1`, `a2` and the best script, and 978
+  dev courses. A fresh `a3` stops 1,497 of 2,000. So: 1,988, 1,956, 1,795, 1,497. But `a3` was still
+  improving at 5 minutes (628, then 690 of 900), so this may measure how slowly an attacker learns,
+  not how safe the pilot is.
+- **Check before claiming anything:** one attacker with 25 minutes and another seed (`long3`) against `p3`.
+  Over 95% stopped: practice only buys time, and the post says so. Under 85%: real progress. Limit 25
+  minutes. No more pilot rounds until this is in.
+- 2026-12-11, `long3` part-way: 824 of 900 at 4.8 minutes, where `a3` (same pilot, seed 1) had 690. So one
+  fresh attacker per pilot is too few: the difference between seeds may be as large as the trend over
+  rounds. (Its learning rate also falls more slowly, being a 25-minute run.) **Decision:** two more
+  5-minute attackers (seeds 2 and 3) against each of the four pilots, 8 runs, about 45 minutes; report all
+  three per pilot. No more pilot rounds: the question is what these four are worth.
+- 2026-12-11, `long3`: 1,910 of 2,000 stopped (95.5%), over the line set beforehand. It levelled off at
+  about 860 of 900 from minute 15. So an hour of practice made the pilot slower to beat, not safe.
