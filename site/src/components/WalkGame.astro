@@ -1,0 +1,488 @@
+---
+/**
+ * Post 19: build a creature and watch a trained network walk it, live. Sliders for its build and
+ * the speed asked for; a footfall strip underneath shows the gait. The physics and the network run
+ * in the browser (site/src/lib/walk-sim.js); networks from experiments/019-walk/export.py.
+ */
+import { url } from '../lib';
+
+interface Props {
+  /** Networks to choose from: a file under public/data and a label. */
+  brains: { src: string; label: string }[];
+  /** The build and speed it starts with. */
+  legs?: number;
+  leg?: number;
+  head?: number;
+  short?: number;
+  ask?: number;
+  caption?: string;
+}
+const { brains, legs = 2, leg = 0.8, head = 2, short = 1, ask = 1, caption } = Astro.props;
+const config = { brains: brains.map((b) => url(`data/${b.src}`)) };
+const uid = `w${brains[0].src.replace(/\W/g, '')}${legs}${Math.round(ask * 10)}`;
+---
+
+<figure class="walk wide">
+  <rl-walk data-config={JSON.stringify(config)}>
+    <div class="main">
+      <div class="stage">
+        <canvas class="scene" role="img" aria-label="Side view of a small dinosaur-like creature walking along a line marked in metres."></canvas>
+      </div>
+      <canvas class="steps" role="img" aria-label="Footfall strip: one row a leg, a bar while that foot is on the ground, the last three seconds."></canvas>
+      <p class="rows muted" aria-hidden="true"></p>
+    </div>
+    <div class="side">
+      <p class="status" aria-live="off">Loading the network…</p>
+      <p class="nums muted"></p>
+      <div class="buttons">
+        <button class="go" type="button" disabled>Start</button>
+        <button class="shove plain" type="button" disabled>Shove it</button>
+      </div>
+      <fieldset class="legs">
+        <legend>Legs</legend>
+        {[2, 3, 4].map((n) => (
+          <label><input type="radio" name={`${uid}-legs`} value={n} checked={n === legs} /><span>{n}</span></label>
+        ))}
+      </fieldset>
+      <div class="controls">
+        <label>
+          <span>Speed asked for <output class="v-ask"></output></span>
+          <input class="ask" type="range" min="0.5" max="3" step="0.1" value={ask} />
+        </label>
+        <label>
+          <span>Leg length <output class="v-leg"></output></span>
+          <input class="leg" type="range" min="0.4" max="1.4" step="0.05" value={leg} />
+        </label>
+        <label>
+          <span>Head <output class="v-head"></output></span>
+          <input class="head" type="range" min="0.5" max="10" step="0.5" value={head} />
+        </label>
+        <label>
+          <span>One short leg <output class="v-short"></output></span>
+          <input class="short" type="range" min="0.5" max="1" step="0.05" value={short} />
+        </label>
+        <label class={brains.length > 1 ? '' : 'gone'}>
+          <span>Network</span>
+          <select class="brain">
+            {brains.map((b, i) => <option value={i}>{b.label}</option>)}
+          </select>
+        </label>
+        <label class="check"><input class="slow" type="checkbox" /> Slow motion</label>
+      </div>
+      <p class="outside" hidden>Outside the builds it practised on.</p>
+    </div>
+  </rl-walk>
+  {caption && <figcaption class="muted">{caption}</figcaption>}
+</figure>
+
+<style>
+  .walk {
+    margin-block: 2rem 2.5rem;
+  }
+  rl-walk {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem 1.5rem;
+  }
+  @media (min-width: 52rem) {
+    rl-walk {
+      grid-template-columns: minmax(0, 1fr) 14rem;
+      align-items: start;
+    }
+  }
+  .stage {
+    aspect-ratio: 1.9 / 1;
+    border-radius: 6px 6px 0 0;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    background: var(--sky);
+  }
+  @media (max-width: 40rem) {
+    .stage {
+      aspect-ratio: 1.45 / 1;
+    }
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .steps {
+    height: 4.2rem;
+    border: 1px solid var(--rule);
+    border-top: 0;
+    border-radius: 0 0 6px 6px;
+    background: var(--floor);
+  }
+  .rows {
+    font-size: 0.86rem;
+    margin: 0.4rem 0 0;
+  }
+  .status {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 750;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+    min-height: 2.5em;
+  }
+  .nums {
+    font-size: 0.86rem;
+    margin: 0.3rem 0 0.9rem;
+    min-height: 2.9em;
+    font-variant-numeric: tabular-nums;
+  }
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+  button {
+    font: inherit;
+    font-weight: 650;
+    border-radius: 6px;
+    cursor: pointer;
+    color: #fff;
+    background: var(--flag);
+    border: 1px solid var(--flag);
+    padding: 0.5rem 1rem;
+  }
+  button.plain {
+    color: var(--ink);
+    background: var(--floor);
+    border-color: var(--rule);
+  }
+  button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  button:focus-visible,
+  select:focus-visible,
+  input:focus-visible,
+  .legs input:focus-visible + span {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
+  }
+  .legs {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    border: 0;
+    margin: 0 0 0.9rem;
+    padding: 0;
+  }
+  .legs legend {
+    font-size: 0.86rem;
+    color: var(--muted);
+    padding: 0;
+    margin-bottom: 0.3rem;
+  }
+  .legs label {
+    cursor: pointer;
+    position: relative;
+  }
+  .legs input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .legs span {
+    display: block;
+    min-width: 2.6rem;
+    text-align: center;
+    font-weight: 650;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 0.35rem 0.7rem;
+  }
+  .legs input:checked + span {
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+  .controls {
+    display: grid;
+    gap: 0.6rem 1.2rem;
+  }
+  @media (min-width: 30rem) and (max-width: 51.99rem) {
+    .controls {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .controls label {
+    display: grid;
+    gap: 0.2rem;
+    font-size: 0.86rem;
+    color: var(--muted);
+  }
+  .controls label span {
+    display: flex;
+    justify-content: space-between;
+  }
+  .controls output {
+    color: var(--ink);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+  .controls label.check {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .controls label.gone {
+    display: none;
+  }
+  input[type='range'] {
+    width: 100%;
+    margin: 0;
+    accent-color: var(--flag);
+  }
+  select {
+    font: inherit;
+    font-size: 0.92rem;
+    color: var(--ink);
+    background: var(--floor);
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    padding: 0.3rem 0.4rem;
+    cursor: pointer;
+    min-width: 0;
+    width: 100%;
+  }
+  .outside {
+    font-size: 0.86rem;
+    font-weight: 650;
+    margin: 0.8rem 0 0;
+  }
+  figcaption {
+    font-size: 0.9rem;
+    margin-top: 0.75rem;
+    max-width: var(--measure);
+  }
+</style>
+
+<script>
+  import { HZ, PHYSICS, aim, build, creature, feetDown, gait, look, step, think, unpackNet } from '../lib/walk-sim.js';
+  import { drawCreature, drawGround, drawSteps, legName, readColors } from '../lib/walk-draw.js';
+  import { fitCanvas } from '../lib/drone-draw.js';
+
+  const SPAN = 3; // seconds on the strip
+  const READ = 4; // physics steps between footfall readings, as in gait.py
+  const DT = PHYSICS.dt * READ;
+  const SAY: Record<string, string> = {
+    walk: 'Walking',
+    run: 'Running',
+    skip: 'Skipping',
+    gallop: 'Galloping',
+    trot: 'Trotting',
+    bound: 'Bounding',
+    hop: 'Hopping',
+    'one leg': 'Hopping on one leg',
+    shuffle: 'Shuffling',
+    stand: 'Shuffling',
+  };
+  // the builds the many-bodies network practised on (train.py)
+  const KNOWN = { leg: [0.6, 1.0], head: [1, 5], short: [0.75, 1] };
+
+  class RlWalk extends HTMLElement {
+    q = <T extends Element>(sel: string) => this.querySelector(sel) as T;
+    brains: string[] = [];
+    nets = new Map<string, any>();
+    net: any = null;
+    c: any = null;
+    colors: any = null;
+    log: [number, boolean[]][] = [];
+    marks: [number, number, number][] = []; // time, x, energy: once a decision
+    t = 0;
+    ticks = 0;
+    acc = 0;
+    last = 0;
+    fellAt = 0;
+    running = false;
+    raf = 0;
+    visible = false;
+    loads = 0;
+    saidAt = 0;
+
+    connectedCallback() {
+      this.brains = JSON.parse(this.dataset.config!).brains;
+      this.q('.go').addEventListener('click', () => this.toggle());
+      this.q('.shove').addEventListener('click', () => {
+        if (this.c && !this.c.fallen) this.c.vx += 1;
+      });
+      for (const s of ['.leg', '.head', '.short']) this.q(s).addEventListener('input', () => this.reset());
+      this.querySelectorAll('.legs input').forEach((e) => e.addEventListener('change', () => this.reset()));
+      this.q('.ask').addEventListener('input', () => this.labels());
+      this.q('.brain').addEventListener('change', () => this.load());
+      const recolor = () => {
+        this.colors = null;
+        if (this.c) this.draw();
+      };
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolor);
+      new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      new ResizeObserver(() => this.c && this.draw()).observe(this);
+      new IntersectionObserver(([e]) => {
+        this.visible = e.isIntersecting;
+        if (this.visible && this.running && !this.raf) this.kick();
+      }).observe(this);
+      this.running = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      this.labels();
+      this.load();
+    }
+
+    num(sel: string) {
+      return Number(this.q<HTMLInputElement>(sel).value);
+    }
+
+    builds() {
+      return {
+        legs: Number(this.q<HTMLInputElement>('.legs input:checked').value),
+        leg: this.num('.leg'),
+        head: this.num('.head'),
+        short: this.num('.short'),
+      };
+    }
+
+    labels() {
+      const b = this.builds();
+      this.q('.v-ask').textContent = `${this.num('.ask').toFixed(1)} m/s`;
+      this.q('.v-leg').textContent = `${b.leg.toFixed(2)} m`;
+      this.q('.v-head').textContent = `${b.head.toFixed(1)} kg`;
+      this.q('.v-short').textContent = b.short === 1 ? 'no' : `${Math.round(b.short * 100)}%`;
+      const out = (['leg', 'head', 'short'] as const).some((k) => b[k] < KNOWN[k][0] - 1e-9 || b[k] > KNOWN[k][1] + 1e-9);
+      this.q<HTMLElement>('.outside').hidden = !out;
+      this.q('.rows').textContent = `Feet on the ground, last ${SPAN} s. Rows: ${Array.from({ length: b.legs }, (_, j) => legName(j, b.legs)).join(' / ')}.`;
+    }
+
+    async load() {
+      const src = this.brains[Number(this.q<HTMLSelectElement>('.brain').value)];
+      const ticket = ++this.loads;
+      try {
+        if (!this.nets.has(src)) {
+          const r = await fetch(src);
+          if (!r.ok) throw new Error(String(r.status));
+          this.nets.set(src, unpackNet(await r.arrayBuffer()));
+        }
+      } catch {
+        if (ticket === this.loads) this.say('Could not load the network.');
+        return;
+      }
+      if (ticket !== this.loads) return;
+      this.net = this.nets.get(src);
+      this.q<HTMLButtonElement>('.go').disabled = false;
+      this.q<HTMLButtonElement>('.shove').disabled = false;
+      this.reset();
+    }
+
+    reset() {
+      this.labels();
+      if (!this.net) return;
+      const b = this.builds();
+      const jit = () => (Math.random() - 0.5) * 0.1;
+      const apart = [0.15, -0.15, -0.15, 0.15].slice(0, b.legs);
+      this.c = creature(build(b), { hip: apart.map((v) => 0.3 + v + jit()), knee: apart.map(() => -0.6 + jit()) });
+      [this.log, this.marks, this.t, this.ticks, this.acc, this.fellAt] = [[], [], 0, 0, 0, 0];
+      this.q('.go').textContent = this.running ? 'Pause' : 'Start';
+      this.say(this.running ? 'Setting off' : 'Ready');
+      this.q('.nums').textContent = '';
+      this.draw();
+      if (this.running) this.kick();
+    }
+
+    toggle() {
+      this.running = !this.running;
+      this.q('.go').textContent = this.running ? 'Pause' : 'Start';
+      if (this.running) this.kick();
+    }
+
+    kick() {
+      if (this.raf || !this.visible) return;
+      this.last = performance.now();
+      this.raf = requestAnimationFrame(this.loop);
+    }
+
+    say(text: string) {
+      const el = this.q<HTMLElement>('.status');
+      if (el.textContent !== text) el.textContent = text;
+    }
+
+    loop = (now: number) => {
+      this.raf = 0;
+      if (!this.running || !this.visible) return;
+      const slow = this.q<HTMLInputElement>('.slow').checked ? 0.25 : 1;
+      this.acc += Math.min(0.05, (now - this.last) / 1000) * slow;
+      this.last = now;
+      while (this.acc >= PHYSICS.dt) {
+        this.acc -= PHYSICS.dt;
+        this.tick();
+      }
+      this.draw();
+      if (now - this.saidAt > 250) {
+        this.saidAt = now;
+        this.tell();
+      }
+      if (this.fellAt && this.t - this.fellAt > 1.8) this.reset();
+      this.raf ||= requestAnimationFrame(this.loop);
+    };
+
+    /** One physics step; a decision every HZ-th of a second, a footfall reading every few steps. */
+    tick() {
+      const c = this.c;
+      if (this.ticks % PHYSICS.hold === 0) {
+        if (!c.fallen) aim(c, think(this.net, look(c, this.num('.ask'))));
+        this.marks.push([this.t, c.x, c.energy]);
+        if (this.marks.length > HZ * 2) this.marks.shift();
+      }
+      step(c);
+      this.ticks++;
+      this.t = this.ticks * PHYSICS.dt;
+      if (c.fallen && !this.fellAt) {
+        this.fellAt = this.t;
+        c.gain = 0; // it goes limp
+      }
+      if (this.ticks % READ === 0) {
+        this.log.push([this.t, feetDown(c)]);
+        if (this.log.length > SPAN / DT + 2) this.log.shift();
+      }
+    }
+
+    /** What it's doing, in words, from the last two seconds. */
+    tell() {
+      const c = this.c;
+      if (this.fellAt) return this.say(`Fell after ${this.fellAt.toFixed(1)} s`);
+      const [a] = this.marks;
+      if (!a || this.t - a[0] < 1.8) return; // too few steps to name a gait
+      const dt = this.t - a[0];
+      const v = (c.x - a[1]) / dt;
+      const log = this.log.slice(-Math.round(dt / DT));
+      const { air, word } = gait(log, c.body.legs, DT);
+      const still = Math.abs(v) < 0.1;
+      this.say(still ? 'Standing still' : `${SAY[word]} at ${v.toFixed(1)} m/s`);
+      const effort = (c.energy - a[2]) / (c.body.mass * 9.81 * Math.max(Math.abs(c.x - a[1]), 0.1));
+      this.q('.nums').textContent =
+        still ? '' : `In the air ${Math.round(air * 100)}% of the time. Effort ${effort.toFixed(2)} (energy per metre, per unit of weight).`;
+    }
+
+    draw() {
+      const c = (this.colors ??= readColors(this));
+      const scene = this.q<HTMLCanvasElement>('.scene');
+      const size = fitCanvas(scene);
+      const ctx = scene.getContext('2d')!;
+      ctx.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
+      const ground = size.h - 34;
+      const tall = Math.max(1.75, this.c.body.leg + 1.0); // metres of height to show
+      const scale = ground / tall;
+      const cam = { scale, ground, x: this.c.x - (size.w / scale) * 0.46 };
+      drawGround(ctx, size, cam, c);
+      drawCreature(ctx, cam, this.c, c);
+      const strip = this.q<HTMLCanvasElement>('.steps');
+      const s2 = fitCanvas(strip);
+      const ctx2 = strip.getContext('2d')!;
+      ctx2.setTransform(s2.dpr, 0, 0, s2.dpr, 0, 0);
+      drawSteps(ctx2, s2, this.log, this.c.body.legs, this.t, SPAN, c);
+    }
+  }
+  if (!customElements.get('rl-walk')) customElements.define('rl-walk', RlWalk);
+</script>

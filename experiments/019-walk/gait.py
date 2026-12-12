@@ -141,6 +141,25 @@ def names2(r: dict) -> list[str]:
     return [name2(*v) for v in zip(r["air"].ravel(), r["again"].ravel(), ph, strict=True)]
 
 
+def apart(phase: np.ndarray, i: int, j: int) -> np.ndarray:
+    """How far apart feet i and j land, in strides: 0 together, 0.5 evenly alternating."""
+    d = (phase[..., i] - phase[..., j]) % 1.0
+    return np.minimum(d, 1 - d)
+
+
+def name4(air: float, phase: np.ndarray) -> str:
+    """A four-legged gait in a word. Feet: back near, back far, front near, front far."""
+
+    def near(i, j, most):
+        return apart(phase, i, j) < most
+
+    if (near(0, 3, 0.15) and near(1, 2, 0.15)) or (near(0, 2, 0.15) and near(1, 3, 0.15)):
+        return "bound" if near(0, 1, 0.15) else "trot"  # a back foot with a front foot
+    if near(0, 1, 0.3) and near(2, 3, 0.3) and air >= 0.03:
+        return "gallop"  # both back feet, then both front feet
+    return "walk" if air < 0.03 else "run"
+
+
 def tell(r: dict, i: slice | np.ndarray = slice(None)) -> str:
     ok = r["ok"][i]
     q = {k: r[k][i][ok] for k in ("speed", "miss", "effort", "air", "slid", "knees", "beat")}

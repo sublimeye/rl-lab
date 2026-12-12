@@ -92,12 +92,16 @@ def parity(netfile: Path | None) -> None:
                 h.step()
             xs.append(float(h.x[0]))
         out["walk"] = {"body": vars(b), "ask": 1.5, "first": first, "x": xs}
-        # footfalls of two-legged creatures, and what gait.py calls them
+        # footfalls of creatures on two and four legs, and what gait.py calls them
         asks = [0.5, 1.0, 1.5, 2.0, 3.0]
-        r = gait.walk(gait.netbrain(net), [we.PLAIN] * 5, asks, seed=3)
-        out["gaits"] = [{"down": ["".join(str(int(v)) for v in r["down"][:, i, j]) for j in (0, 1)],
-                         "air": float(r["air"][i]), "again": float(r["again"][i]), "word": w}
-                        for i, w in enumerate(gait.names2(r))]  # fmt: skip
+        out["gaits"] = []
+        for legs in (2, 4):
+            r = gait.walk(gait.netbrain(net), [we.Body(legs)] * 5, asks, seed=3)
+            names = gait.names2(r) if legs == 2 else map(gait.name4, r["air"], r["phase"])
+            for i, w in enumerate(names):
+                down = ["".join(str(int(v)) for v in r["down"][:, i, j]) for j in range(legs)]
+                out["gaits"].append({"down": down, "air": float(r["air"][i]),
+                                     "again": float(r["again"][i]), "word": w})  # fmt: skip
     (SITE / "test" / "walk-parity.json").write_text(json.dumps(out))
 
 

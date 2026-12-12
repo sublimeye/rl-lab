@@ -1,0 +1,297 @@
+---
+/**
+ * Post 19: lines against a plain number (speed, leg length, head weight), up to three series, each
+ * the mean of its training runs with the runs behind it as thin lines. Optionally shades the range
+ * of builds practised on. Data: experiments/019-walk/publish.py → eval.json, under "charts".
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+
+interface Props {
+  src: string;
+  /** Key under "charts": { x: number[], series: { key: number[][] } }, one array a training run */
+  chart: string;
+  title: string;
+  /** In series order (--flag, --timeout, then --lava) */
+  groups: { key: string; label: string; short?: string }[];
+  axis: string;
+  measure: string;
+  unit?: string;
+  digits?: number;
+  /** Range practised on, shaded */
+  band?: [number, number];
+  bandLabel?: string;
+  /** Top of the y axis (shares go to 1) */
+  top?: number;
+  caption?: string;
+}
+const { src, chart, title, groups, axis, measure, unit = '', digits = 1, band, bandLabel = 'practised on', top = 1, caption } = Astro.props;
+const file = path.join(process.cwd(), 'public/data', src);
+const data = JSON.parse(fs.readFileSync(file, 'utf8')).charts[chart] as { x: number[]; series: Record<string, number[][]> };
+const CLS = ['s1', 's2', 's3'];
+const xs = data.x;
+const series = groups.map((g, i) => {
+  const runs = data.series[g.key];
+  return { ...g, cls: CLS[i], runs, mean: xs.map((_, k) => runs.reduce((a, r) => a + r[k], 0) / runs.length) };
+});
+const [W, H] = [1000, 300];
+const [lo, hi] = [xs[0], xs[xs.length - 1]];
+const px = (v: number) => ((v - lo) / (hi - lo)) * 100;
+const py = (v: number) => (1 - v / top) * 100;
+const line = (vs: number[]) => vs.map((v, i) => `${i ? 'L' : 'M'}${((px(xs[i]) / 100) * W).toFixed(1)},${((py(v) / 100) * H).toFixed(1)}`).join('');
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+const num = (v: number) => `${v.toFixed(digits)}${unit}`;
+const yTicks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * top);
+const step = [0.1, 0.2, 0.5, 1, 2, 5].find((s) => (hi - lo) / s <= 7) ?? 5;
+const xTicks: number[] = [];
+for (let t = Math.ceil(lo / step - 1e-9) * step; t <= hi + 1e-9; t += step) xTicks.push(Math.round(t * 100) / 100);
+// direct labels at the right ends, nudged apart
+const ends = series.map((s) => ({ name: s.short ?? s.label, y: py(s.mean[s.mean.length - 1]) })).sort((a, b) => a.y - b.y);
+for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 9);
+ends[ends.length - 1].y = Math.min(ends[ends.length - 1].y, 98);
+for (let i = ends.length - 2; i >= 0; i--) ends[i].y = Math.min(ends[i].y, ends[i + 1].y - 9);
+const tips = xs.map((x, i) => ({ x: px(x), head: num(x), rows: series.map((s) => ({ cls: s.cls, y: py(s.mean[i]), label: s.label, v: pct(s.mean[i]) })) }));
+const runs = series[0].runs.length;
+---
+
+<figure class="walkchart wide">
+  <p class="title">{title}</p>
+  <p class="legend">
+    {series.map((s) => <span><i class={`sw ${s.cls}`}></i>{s.label}</span>)}
+    {band && <span><i class="sw band"></i>The range it {bandLabel}</span>}
+  </p>
+  <div class="plot" data-tips={JSON.stringify(tips)}>
+    <div class="y-axis" aria-hidden="true">{yTicks.map((t) => <span style={`top:${py(t)}%`}>{pct(t)}</span>)}</div>
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`${title}. The table below has the values.`}>
+      {band && <rect class="bandfill" x={(px(band[0]) / 100) * W} width={((px(band[1]) - px(band[0])) / 100) * W} y="0" height={H} />}
+      {yTicks.map((t) => <line class="grid" x1="0" x2={W} y1={(py(t) / 100) * H} y2={(py(t) / 100) * H} vector-effect="non-scaling-stroke" />)}
+      {runs > 1 && series.map((s) => s.runs.map((r) => <path class={`run ${s.cls}`} d={line(r)} vector-effect="non-scaling-stroke" />))}
+      {series.map((s) => <path class={`avg ${s.cls}`} d={line(s.mean)} vector-effect="non-scaling-stroke" />)}
+    </svg>
+    <div class="ends" aria-hidden="true">{ends.map((e) => <span style={`top:${e.y}%`}>{e.name}</span>)}</div>
+    <div class="x-axis" aria-hidden="true">{xTicks.map((t) => <span style={`left:${px(t)}%`}>{t}</span>)}</div>
+    <div class="cross" hidden></div>
+    <div class="tip" hidden></div>
+  </div>
+  <p class="axis-name muted">{axis}</p>
+  {caption && <figcaption class="muted">{caption}</figcaption>}
+  <details>
+    <summary>Show the numbers as a table</summary>
+    <table>
+      <thead>
+        <tr><th>{axis}</th>{series.map((s) => <th>{s.label}</th>)}</tr>
+      </thead>
+      <tbody>
+        {xs.map((x, i) => <tr><td>{num(x)}</td>{series.map((s) => <td>{pct(s.mean[i])}</td>)}</tr>)}
+      </tbody>
+    </table>
+    <p class="muted">{measure}{runs > 1 ? `, mean of ${runs} training runs` : ''}.</p>
+  </details>
+</figure>
+
+<style>
+  .walkchart {
+    margin-block: 1.75rem 2.25rem;
+  }
+  .title {
+    font-weight: 650;
+    margin: 0 0 0.3rem;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.1rem;
+    font-size: 0.86rem;
+    color: var(--muted);
+    margin: 0 0 0.75rem;
+  }
+  .sw {
+    display: inline-block;
+    width: 14px;
+    height: 3px;
+    border-radius: 2px;
+    margin-right: 0.4rem;
+    vertical-align: 0.25em;
+  }
+  .s1 {
+    --c: var(--flag);
+  }
+  .s2 {
+    --c: var(--timeout);
+  }
+  .s3 {
+    --c: var(--lava);
+  }
+  .sw {
+    background: var(--c);
+  }
+  .sw.band {
+    height: 11px;
+    vertical-align: -0.1em;
+    background: var(--grid);
+    border: 1px solid var(--rule);
+  }
+  .plot {
+    position: relative;
+    margin: 0 8rem 0 2.8rem;
+    padding-bottom: 1.4rem;
+  }
+  @media (max-width: 40rem) {
+    .plot {
+      margin-right: 0.8rem;
+    }
+    .ends {
+      display: none;
+    }
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: 13rem;
+    overflow: visible;
+  }
+  .bandfill {
+    fill: var(--grid);
+  }
+  .grid {
+    stroke: var(--rule);
+    stroke-width: 1;
+  }
+  path {
+    fill: none;
+    stroke: var(--c);
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .run {
+    stroke-width: 1;
+    opacity: 0.4;
+  }
+  .avg {
+    stroke-width: 2;
+  }
+  .y-axis,
+  .ends {
+    position: absolute;
+    inset: 0 0 1.4rem 0;
+    pointer-events: none;
+  }
+  .y-axis span,
+  .x-axis span,
+  .ends span {
+    position: absolute;
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .y-axis span {
+    right: calc(100% + 0.4rem);
+    transform: translateY(-50%);
+  }
+  .ends span {
+    left: calc(100% + 0.5rem);
+    transform: translateY(-50%);
+    font-size: 0.8rem;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .x-axis span {
+    bottom: 0;
+    transform: translateX(-50%);
+  }
+  .axis-name {
+    font-size: 0.8rem;
+    margin: 0.3rem 8rem 0 2.8rem;
+    text-align: center;
+  }
+  @media (max-width: 40rem) {
+    .axis-name {
+      margin-right: 0.8rem;
+    }
+  }
+  .cross {
+    position: absolute;
+    top: 0;
+    bottom: 1.4rem;
+    width: 1px;
+    background: var(--muted);
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .tip {
+    position: absolute;
+    top: 0.3rem;
+    pointer-events: none;
+    background: var(--floor);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 0.45rem 0.65rem;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.12);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    z-index: 2;
+  }
+  figcaption {
+    font-size: 0.9rem;
+    margin-top: 0.75rem;
+    max-width: var(--measure);
+  }
+  details {
+    margin-top: 0.6rem;
+    font-size: 0.9rem;
+  }
+  summary {
+    cursor: pointer;
+    color: var(--link);
+  }
+</style>
+
+<style is:global>
+  /* the tooltip's rows are made by the script */
+  .walkchart .tip i {
+    display: inline-block;
+    width: 10px;
+    height: 3px;
+    border-radius: 2px;
+    margin-right: 0.4rem;
+    vertical-align: 0.25em;
+    background: var(--c);
+  }
+</style>
+
+<script>
+  type Tip = { x: number; head: string; rows: { cls: string; label: string; v: string }[] };
+  const HUE: Record<string, string> = { s1: 'var(--flag)', s2: 'var(--timeout)', s3: 'var(--lava)' };
+  document.querySelectorAll<HTMLElement>('figure.walkchart .plot').forEach((plot) => {
+    const tips: Tip[] = JSON.parse(plot.dataset.tips!);
+    const cross = plot.querySelector<HTMLElement>('.cross')!;
+    const tip = plot.querySelector<HTMLElement>('.tip')!;
+    const svg = plot.querySelector('svg')!;
+    svg.addEventListener('pointerleave', () => (cross.hidden = tip.hidden = true));
+    svg.addEventListener('pointermove', (e) => {
+      const box = svg.getBoundingClientRect();
+      const at = ((e.clientX - box.left) / box.width) * 100;
+      const t = tips.reduce((a, b) => (Math.abs(b.x - at) < Math.abs(a.x - at) ? b : a));
+      cross.hidden = tip.hidden = false;
+      cross.style.left = `${t.x}%`;
+      tip.replaceChildren();
+      const head = document.createElement('strong');
+      head.textContent = t.head;
+      tip.append(head);
+      for (const r of t.rows) {
+        const row = document.createElement('div');
+        const key = document.createElement('i');
+        key.style.setProperty('--c', HUE[r.cls]);
+        row.append(key, `${r.label}: ${r.v}`);
+        tip.append(row);
+      }
+      const left = (t.x / 100) * box.width;
+      const w = tip.offsetWidth;
+      tip.style.left = `${left + 12 + w > box.width ? Math.max(0, left - w - 12) : left + 12}px`;
+    });
+  });
+</script>

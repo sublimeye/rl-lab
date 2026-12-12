@@ -155,3 +155,9 @@ simulator's speed before planning any long run.
   from 2. Better than `plain1` nearly everywhere. The laptop is on battery (26% then), so the queue may pause until there's power.
 - 2026-12-12, `m1`: 600 of 600 upright on random builds in its range, 2 to 4 legs, every speed held (0.48 to 2.90 for 0.5 to 3). The rule
   (under 1 fall in 100) is met. `p2` started at 01:30 on 3% battery: if it was cut off, `runs.sh 1 2 3` redoes it and goes on.
+- 2026-12-12, the laptop hibernated at 01:44 on 1% and woke on power at 10:46; `p2` carried on from minute 14.6. 600 of 600 upright, but it
+  goes walk, run, skip where `p1` goes walk, skip, run. **So which fast gait appears is partly luck:** claim only what all three seeds do.
+- 2026-12-12: the browser copy now names four-legged gaits as Python does (trot, bound, gallop), and the parity fixture has four-legged
+  footfalls too. All three port tests pass with `m1`'s network.
+- Slip: I built the site and measured gaits in the first minutes of `m2`, which left it 20% fewer decisions than `m1` by then (5.7M against
+  7.1M at 1.6 minutes). Runs are limited by the clock, so only light work while one trains; compare total decisions before comparing seeds.

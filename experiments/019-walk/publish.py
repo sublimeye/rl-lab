@@ -7,6 +7,7 @@ uv run experiments/019-walk/publish.py                site data from runs/post.j
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import sys
 from functools import partial
@@ -38,18 +39,23 @@ def by_speed(run: str, body: we.Body = we.PLAIN, asks=FAST, n: int = 40) -> dict
     for k in ("air", "speed", "effort", "beat"):
         out[k] = [float(np.median(v[o])) if o.any() else None
                   for v, o in zip(r[k][0], r["ok"][0], strict=True)]  # fmt: skip
-    if body.legs == 2:
-        out["gait"] = []
-        for i in range(len(asks)):
-            o = r["ok"][0, i]
+    out["gait"] = []
+    for i in range(len(asks)):
+        o = r["ok"][0, i]
+        if body.legs == 2:
             names = gait.names2({k: r[k][0, i][o] for k in ("air", "again", "phase")})
-            out["gait"].append(
-                {w: names.count(w) / len(names) for w in sorted(set(names))} if names else {}
-            )
-    else:
-        with np.errstate(all="ignore"):
-            out["phase"] = np.nanmedian(r["phase"][0], 1).round(3).tolist()
-            out["duty"] = np.nanmedian(r["duty"][0], 1).round(3).tolist()
+        elif body.legs == 4:
+            names = [gait.name4(a, p) for a, p in
+                     zip(r["air"][0, i][o], r["phase"][0, i][o], strict=True)]  # fmt: skip
+        else:
+            names = ["walk" if a < 0.03 else "run" for a in r["air"][0, i][o]]
+        out["gait"].append({w: names.count(w) / len(names) for w in sorted(set(names))})
+    with np.errstate(all="ignore"):
+        out["duty"] = np.nanmedian(r["duty"][0], 1).round(3).tolist()
+        out["apart"] = {}
+        for i, j in itertools.combinations(range(body.legs), 2):
+            gap = np.nanmedian(gait.apart(r["phase"][0], i, j), 1)
+            out["apart"][f"{i}{j}"] = gap.round(3).tolist()
     return out
 
 
@@ -172,7 +178,14 @@ def summary(d: dict) -> None:
         print(k, f"{np.mean(r['manages']):.3f}", row(r))
         for a in (0.5, 1.0, 2.0, 3.0):
             i = r["asks"].index(a)
-            print("    ask", a, "phase", r["phase"][i], "duty", r["duty"][i])
+            print(
+                "    ask",
+                a,
+                "apart",
+                {p: v[i] for p, v in r["apart"].items()},
+                "duty",
+                r["duty"][i],
+            )
     print("== one short leg")
     for k, r in sorted(d["short"].items()):
         print(k, row(r))
