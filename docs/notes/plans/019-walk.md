@@ -161,3 +161,9 @@ simulator's speed before planning any long run.
   footfalls too. All three port tests pass with `m1`'s network.
 - Slip: I built the site and measured gaits in the first minutes of `m2`, which left it 20% fewer decisions than `m1` by then (5.7M against
   7.1M at 1.6 minutes). Runs are limited by the clock, so only light work while one trains; compare total decisions before comparing seeds.
+- 2026-12-12, the other runs: `m2` 599 and `m3` 597 of 600 upright, speeds held. `p3` 600 of 600: walk, walk, skip, run, run, run, like `p1`.
+  `free` (effort free) skips or gallops at every speed for 0.73 to 0.99 of its weight a metre. `distance`: 9.3 m/s whatever is asked.
+- **Correction on `p2`:** it got 80M decisions, `p1` and `p3` 113M. It ran on the last 3% of battery, most likely slowed down. So its
+  different fast gait (run, then skip) may be too little practice, not luck, and the note above is unsupported. Trained again with the same
+  seed and time on full power, decided before any final measurement; the old run is kept as `p2-battery`.
+  The many-bodies runs are within 7% of each other (133M, 124M, 130M).
