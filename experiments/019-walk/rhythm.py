@@ -1,0 +1,121 @@
+"""The thing to beat: a walk written by hand, its numbers tuned by a search (post 19).
+
+Both legs follow the same beat, half a cycle apart: the hip swings like a pendulum, the knee folds
+once a stride. Two extra numbers let the hips lean against the body's tilt, and one lets the feet
+reach further when it goes faster than asked. Same motors, same 30 orders a second as the network.
+
+uv run experiments/019-walk/rhythm.py
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from multiprocessing import get_context
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).parent
+sys.path.insert(0, str(HERE))
+
+import walk_env as we  # noqa: E402
+
+# beats a second, hip swing, hip middle, knee fold, knee rest, when the knee folds, its share of the
+# stride, push against tilt, push against turning, reach when fast
+LO = np.array([0.8, 0.1, -0.2, 0.2, -1.2, -3.2, -0.6, 0.0, 0.0, -0.5])
+HI = np.array([3.5, 1.0, 0.6, 1.6, -0.1, 3.2, 0.6, 2.0, 0.4, 0.8])
+
+
+def orders(h: we.Herd, p: np.ndarray, t: np.ndarray, ask: np.ndarray) -> np.ndarray:
+    """The rhythm's orders for creatures h, at time t since each started."""
+    phase = np.array([0.0, np.pi, np.pi, 0.0])[: h.k]
+    a = 2 * np.pi * p[:, [0]] * t[:, None] + phase
+    lean = p[:, [7]] * h.th[:, None] + p[:, [8]] * h.w[:, None]
+    reach = p[:, [9]] * (h.vx - ask)[:, None]
+    planted = h.down > 0
+    hip = p[:, [2]] + p[:, [1]] * np.sin(a) + np.where(planted, -lean, reach)
+    fold = np.maximum(np.sin(a + p[:, [5]]) + p[:, [6]], 0.0)
+    knee = p[:, [4]] - p[:, [3]] * fold
+    out = np.zeros((h.n, we.N_ACT))
+    out[:, 0 : 2 * h.k : 2] = (hip - we.STAND_HIP) / we.REACH_HIP
+    out[:, 1 : 2 * h.k : 2] = (knee - we.STAND_KNEE) / we.REACH_KNEE
+    return out
+
+
+def trial(p: np.ndarray, ask: np.ndarray, seed: int, body: we.Body = we.PLAIN, secs: float = 10.0):
+    """Each row of p walks once: seconds upright, metres covered, mean error in speed, energy."""
+    n = len(p)
+    v = we.WalkVec(n, seed, k=body.legs)
+    h, i = v.herd, np.arange(n)
+    h.body.put(i, body.legs, body.leg, body.head, body.short)
+    v.stand(i, v.rng)
+    up, off, dist, used = np.zeros(n), np.zeros(n), np.zeros(n), np.zeros(n)
+    live = np.ones(n, bool)
+    for s in range(int(secs * 30)):
+        we.aim(h, orders(h, p, np.full(n, s / 30), ask))
+        x0 = h.x.copy()
+        for _ in range(h.ph.hold):
+            h.step()
+        live &= ~h.fallen & (np.abs(h.z) < 5)
+        up += live / 30
+        off += np.abs((h.x - x0) * 30 - ask) * live
+        dist, used = np.where(live, h.x, dist), np.where(live, h.energy, used)
+        if not live.any():
+            break
+    return up, dist, off / np.maximum(up * 30, 1), used / (h.body.mass * we.G)
+
+
+def _job(a):
+    p, ask, seed = a
+    m = 4  # each candidate starts four times
+    up, dist, off, _ = trial(np.repeat(p, m, 0), np.full(len(p) * m, ask), seed)
+    up, dist = up.reshape(-1, m), dist.reshape(-1, m)
+    # paid to stay up and hold the speed, judged over the whole ten seconds
+    held = np.exp(-(((dist / 10 - ask) / 0.4) ** 2)) * (up > 9.9)
+    return (up / 10 + 2 * held).mean(1)
+
+
+def search(ask: float, pool, rounds: int, n: int, seed: int) -> tuple[np.ndarray, float]:
+    """Keep the best twentieth, draw around them, repeat."""
+    r = np.random.default_rng(seed)
+    p = r.uniform(LO, HI, (n * 4, len(LO)))
+    for k in range(rounds):
+        parts = np.array_split(p, 8)
+        s = np.concatenate(pool.map(_job, [(q, ask, 1000 * k + i) for i, q in enumerate(parts)]))
+        top = p[np.argsort(-s)[: max(n // 20, 10)]]
+        print(f"  ask {ask}: round {k} best {s.max():.2f} of 3, top twentieth "
+              f"{np.sort(s)[-len(top):].mean():.2f}", flush=True)  # fmt: skip
+        wide = top.std(0) * 1.2 + 0.01 * (HI - LO)
+        p = np.clip(r.normal(top[r.integers(0, len(top), n)], wide * 0.7), LO, HI)
+        p = np.concatenate([top, p])
+    s = np.concatenate(pool.map(_job, [(q, ask, 99_000 + i) for i, q in
+                                       enumerate(np.array_split(top, 8))]))  # fmt: skip
+    return top[s.argmax()], float(s.max())
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--asks", type=float, nargs="+", default=[0.5, 1.0, 1.5, 2.0, 2.5, 3.0])
+    ap.add_argument("--rounds", type=int, default=12)
+    ap.add_argument("--n", type=int, default=2400)
+    args = ap.parse_args()
+    out, t0 = {}, time.time()
+    with get_context("spawn").Pool(8) as pool:
+        for ask in args.asks:
+            p, _ = search(ask, pool, args.rounds, args.n, 0)
+            up, dist, off, used = trial(np.repeat(p[None], 1000, 0), np.full(1000, ask), 777)
+            ok = up > 9.9
+            out[ask] = {"p": p.round(4).tolist(), "upright": int(ok.sum()),
+                        "speed": round(float((dist / up)[ok].mean()), 3) if ok.any() else None,
+                        "effort": round(float((used / dist)[ok].mean()), 3) if ok.any() else None,
+                        "seconds_up": round(float(up.mean()), 2)}  # fmt: skip
+            print(ask, out[ask], f"{time.time() - t0:.0f} s", flush=True)
+    (HERE / "runs").mkdir(exist_ok=True)
+    (HERE / "runs" / "rhythm.json").write_text(json.dumps(out, indent=1))
+
+
+if __name__ == "__main__":
+    main()

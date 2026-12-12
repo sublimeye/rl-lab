@@ -2,7 +2,7 @@
 
 ## Now
 
-Nothing running. 018, you versus the pilot, is [done](plans/018-versus.md).
+019, learn to walk, is [running](plans/019-walk.md). 018, you versus the pilot, is [done](plans/018-versus.md).
 
 ## Next
 
@@ -11,7 +11,6 @@ Everything runs on the laptop, one experiment at a time.
 
 | Idea | In one line | Plan |
 | --- | --- | --- |
-| Learn to walk | A 2D creature with joints learns to walk; change its body and see what gait appears | [drafted](plans/walk.md) |
 | Inside the pilot's head | Show post 17's neurons as it flies, switch some off, see what breaks | not yet |
 | A small ecosystem | Grazers and predators share a world, each running a small network | not yet |
 
