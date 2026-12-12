@@ -25,8 +25,8 @@ import walk_env as we  # noqa: E402
 
 # beats a second, hip swing, hip middle, knee fold, knee rest, when the knee folds, its share of the
 # stride, push against tilt, push against turning, reach when fast
-LO = np.array([0.8, 0.1, -0.2, 0.2, -1.2, -3.2, -0.6, 0.0, 0.0, -0.5])
-HI = np.array([3.5, 1.0, 0.6, 1.6, -0.1, 3.2, 0.6, 2.0, 0.4, 0.8])
+LO = np.array([0.5, 0.1, -0.5, 0.0, -1.6, -3.2, -0.9, 0.0, 0.0, -0.8])
+HI = np.array([3.5, 1.0, 0.6, 2.0, 0.0, 3.2, 0.9, 2.5, 0.6, 0.8])
 
 
 def orders(h: we.Herd, p: np.ndarray, t: np.ndarray, ask: np.ndarray) -> np.ndarray:
@@ -46,47 +46,49 @@ def orders(h: we.Herd, p: np.ndarray, t: np.ndarray, ask: np.ndarray) -> np.ndar
 
 
 def trial(p: np.ndarray, ask: np.ndarray, seed: int, body: we.Body = we.PLAIN, secs: float = 10.0):
-    """Each row of p walks once: seconds upright, metres covered, mean error in speed, energy."""
+    """Each row of p walks once: seconds upright, metres covered, pay a second, energy."""
     n = len(p)
     v = we.WalkVec(n, seed, k=body.legs)
     h, i = v.herd, np.arange(n)
     h.body.put(i, body.legs, body.leg, body.head, body.short)
     v.stand(i, v.rng)
-    up, off, dist, used = np.zeros(n), np.zeros(n), np.zeros(n), np.zeros(n)
+    up, pay, dist, used = np.zeros(n), np.zeros(n), np.zeros(n), np.zeros(n)
+    task, weight = we.Task(), h.body.mass * we.G
     live = np.ones(n, bool)
     for s in range(int(secs * 30)):
         we.aim(h, orders(h, p, np.full(n, s / 30), ask))
-        x0 = h.x.copy()
+        gone, e0, was = np.zeros(n), h.energy.copy(), live.copy()
         for _ in range(h.ph.hold):
             h.step()
+            gone += h.com_vx() * h.ph.dt
         live &= ~h.fallen & (np.abs(h.z) < 5)
         up += live / 30
-        off += np.abs((h.x - x0) * 30 - ask) * live
+        # the networks' own pay (walk_env.Task), so that effort counts for the rhythm too
+        good = (ask - np.abs(gone * 30 - ask)) / 30
+        pay += np.where(live, good - task.effort * (h.energy - e0) / weight, -task.fall * was)
         dist, used = np.where(live, h.x, dist), np.where(live, h.energy, used)
         if not live.any():
             break
-    return up, dist, off / np.maximum(up * 30, 1), used / (h.body.mass * we.G)
+    return up, dist, pay / secs, used / weight
 
 
 def _job(a):
     p, ask, seed = a
     m = 4  # each candidate starts four times
-    up, dist, off, _ = trial(np.repeat(p, m, 0), np.full(len(p) * m, ask), seed)
-    up, dist = up.reshape(-1, m), dist.reshape(-1, m)
-    # paid to stay up and hold the speed, judged over the whole ten seconds
-    held = np.exp(-(((dist / 10 - ask) / 0.4) ** 2)) * (up > 9.9)
-    return (up / 10 + 2 * held).mean(1)
+    return trial(np.repeat(p, m, 0), np.full(len(p) * m, ask), seed)[2].reshape(-1, m).mean(1)
 
 
-def search(ask: float, pool, rounds: int, n: int, seed: int) -> tuple[np.ndarray, float]:
-    """Keep the best twentieth, draw around them, repeat."""
+def search(ask: float, pool, rounds: int, n: int, seed: int, best=None) -> tuple:
+    """Keep the best twentieth, draw around them, repeat. `best`: a rhythm to start near, too."""
     r = np.random.default_rng(seed)
     p = r.uniform(LO, HI, (n * 4, len(LO)))
+    if best is not None:
+        p[: n // 2] = np.clip(r.normal(best, 0.1 * (HI - LO), (n // 2, len(LO))), LO, HI)
     for k in range(rounds):
         parts = np.array_split(p, 8)
         s = np.concatenate(pool.map(_job, [(q, ask, 1000 * k + i) for i, q in enumerate(parts)]))
         top = p[np.argsort(-s)[: max(n // 20, 10)]]
-        print(f"  ask {ask}: round {k} best {s.max():.2f} of 3, top twentieth "
+        print(f"  ask {ask}: round {k} pay {s.max():.2f}/s, top twentieth "
               f"{np.sort(s)[-len(top):].mean():.2f}", flush=True)  # fmt: skip
         wide = top.std(0) * 1.2 + 0.01 * (HI - LO)
         p = np.clip(r.normal(top[r.integers(0, len(top), n)], wide * 0.7), LO, HI)
@@ -102,16 +104,21 @@ def main() -> None:
     ap.add_argument("--rounds", type=int, default=12)
     ap.add_argument("--n", type=int, default=2400)
     args = ap.parse_args()
-    out, t0 = {}, time.time()
+    out, t0, p = {}, time.time(), None
     with get_context("spawn").Pool(8) as pool:
         for ask in args.asks:
-            p, _ = search(ask, pool, args.rounds, args.n, 0)
-            up, dist, off, used = trial(np.repeat(p[None], 1000, 0), np.full(1000, ask), 777)
+            p, _ = search(ask, pool, args.rounds, args.n, 0, p)
+            up, dist, pay, used = trial(np.repeat(p[None], 1000, 0), np.full(1000, ask), 777)
             ok = up > 9.9
-            out[ask] = {"p": p.round(4).tolist(), "upright": int(ok.sum()),
-                        "speed": round(float((dist / up)[ok].mean()), 3) if ok.any() else None,
-                        "effort": round(float((used / dist)[ok].mean()), 3) if ok.any() else None,
-                        "seconds_up": round(float(up.mean()), 2)}  # fmt: skip
+            walked = ok.any()
+            out[ask] = {
+                "p": p.round(4).tolist(),
+                "upright": int(ok.sum()),
+                "speed": round(float((dist / up)[ok].mean()), 3) if walked else None,
+                "effort": round(float((used / dist)[ok].mean()), 3) if walked else None,
+                "pay": round(float(pay.mean()), 3),
+                "seconds_up": round(float(up.mean()), 2),
+            }
             print(ask, out[ask], f"{time.time() - t0:.0f} s", flush=True)
     (HERE / "runs").mkdir(exist_ok=True)
     (HERE / "runs" / "rhythm.json").write_text(json.dumps(out, indent=1))

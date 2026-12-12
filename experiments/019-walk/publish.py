@@ -1,6 +1,8 @@
 """Every number and chart of post 19, measured once the runs are done.
 
 uv run experiments/019-walk/publish.py --measure      flies everything, writes runs/post.json
+uv run experiments/019-walk/publish.py --checks       adds the rhythm, and the plain networks on
+                                                      other bodies, told it's the plain one
 uv run experiments/019-walk/publish.py                site data from runs/post.json, and a summary
 """
 
@@ -59,8 +61,8 @@ def by_speed(run: str, body: we.Body = we.PLAIN, asks=FAST, n: int = 40) -> dict
     return out
 
 
-def builds(run: str, legs: int, name: str) -> list[float]:
-    r = ev.across(gait.netbrain(ev.net(run)), ev.sliders(legs)[name], n=40, seed=SEED)
+def builds(run: str, legs: int, name: str, told: bool = True) -> list[float]:
+    r = ev.across(gait.netbrain(ev.net(run), told), ev.sliders(legs)[name], n=40, seed=SEED)
     return r["manages"].mean((1, 2)).tolist()
 
 
@@ -112,6 +114,21 @@ def measure() -> None:
         for i, (kind, key, v) in enumerate(pool.imap_unordered(job, jobs)):
             out.setdefault(kind, {})[key] = v
             print(i + 1, "of", len(jobs), kind, key, flush=True)
+    (HERE / "runs" / "post.json").write_text(json.dumps(out))
+    checks()
+
+
+def checks() -> None:
+    """The plain networks' inputs about the body never changed in practice, so a new value may upset
+    them by itself. Here they are told it's the plain body, whatever it is."""
+    out = json.loads((HERE / "runs" / "post.json").read_text())
+    jobs = [("untold", f"{run}/2/{name}", partial(builds, run, 2, name, False))
+            for run in PLAIN for name in ("leg", "head", "short")]  # fmt: skip
+    out["untold"] = {}
+    with get_context("spawn").Pool(8) as pool:
+        for _, key, v in pool.imap_unordered(job, jobs):
+            out["untold"][key] = v
+            print(key, " ".join(f"{x:.2f}" for x in v), flush=True)
     out["rhythm"] = ev.baseline()
     (HERE / "runs" / "post.json").write_text(json.dumps(out))
 
@@ -194,9 +211,12 @@ def summary(d: dict) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--measure", action="store_true")
+    ap.add_argument("--checks", action="store_true")
     args = ap.parse_args()
     if args.measure:
         measure()
+    elif args.checks:
+        checks()
     d = json.loads((HERE / "runs" / "post.json").read_text())
     site(d)
     summary(d)
