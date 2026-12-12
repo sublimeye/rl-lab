@@ -6,7 +6,7 @@ post 17's pilot instead of 2.3 MB. `--check` flies the rounded network beside th
 
 uv run experiments/018-versus/export.py --net ../017-solo/pilot/solo.npz --as pilot --label "Post 17's pilot"
 uv run experiments/018-versus/export.py --check ../017-solo/pilot/solo.npz
-uv run experiments/018-versus/export.py --parity pilot --attacker <run>
+uv run experiments/018-versus/export.py --parity <pilot> <its attacker> <hardened pilot> <its attacker>
 """  # noqa: E501
 
 from __future__ import annotations
@@ -106,15 +106,20 @@ def _flight(pilot, seed: int, brain) -> dict:
     return {"seed": seed, "outcome": OUTCOMES[f.outcome[0]], "states": states, "looks": looks}
 
 
-def parity(pilot_path: Path, attacker: Path | None) -> None:
-    pilot = rounded(load(pilot_path))[0]
-    plans = sc.random_table(np.random.default_rng(5), 5)
-    flights = [{**_flight(pilot, 60_100, None), "brain": None}]
+def parity(pilot_path: Path, attacker: Path, hardened: Path, attacker2: Path) -> None:
+    pilot, net2 = rounded(load(pilot_path))[0], rounded(load(hardened))[0]
+    plans = [p.tolist() for p in sc.random_table(np.random.default_rng(5), 3)]
+    # three missiles in quick succession: the third takes the first one's place
+    plans.append([[30, 1, 2, 2, 1], [42, 1, 4, 1, 3], [54, 1, 1, 0, 0]])
+    flights = [{**_flight(pilot, 60_100, None), "brain": None, "pilot": "pilot"}]
     for k, plan in enumerate(plans):
-        flights.append({**_flight(pilot, 60_101 + k, sc.Script(plan)), "brain": plan.tolist()})
-    if attacker:
-        brain = ve.NetBrain(rounded(load(attacker))[0])
-        flights += [{**_flight(pilot, 60_110 + k, brain), "brain": "net"} for k in range(4)]
+        f = _flight(pilot, 60_101 + k, sc.Script(np.array(plan, float)))
+        flights.append({**f, "brain": plan, "pilot": "pilot"})
+    for p, name, path, against in ((pilot, "pilot", attacker, "attacker"),
+                                   (net2, "hardened", attacker2, "attacker-hardened")):  # fmt: skip
+        brain = ve.NetBrain(rounded(load(path))[0])
+        for k in range(2):
+            flights.append({**_flight(p, 60_110 + k, brain), "brain": against, "pilot": name})
     FIXTURE.write_text(json.dumps({"moves": ve.se.expert.MOVES.tolist(), "flights": flights}))
     print(Counter(f["outcome"] for f in flights), f"{FIXTURE.stat().st_size / 1e3:.0f} kB")
 
@@ -127,8 +132,8 @@ def main() -> None:
     ap.add_argument("--check")
     ap.add_argument("--first", type=int, default=40_000)
     ap.add_argument("--n", type=int, default=2000)
-    ap.add_argument("--parity", help="the pilot's network (.npz)")
-    ap.add_argument("--attacker")
+    ap.add_argument("--parity", nargs=4, metavar=("PILOT", "ATTACKER", "HARDENED", "ITS_ATTACKER"),
+                    help="the four networks (.npz) on the site")  # fmt: skip
     args = ap.parse_args()
     if args.net:
         write_net(load(HERE / args.net), DATA / f"{args.name}.bin", label=args.label)
@@ -137,7 +142,7 @@ def main() -> None:
         (HERE / "runs").mkdir(exist_ok=True)
         (HERE / "runs" / f"int8-{Path(args.check).stem}.json").write_text(json.dumps(res))
     if args.parity:
-        parity(HERE / args.parity, HERE / args.attacker if args.attacker else None)
+        parity(*(HERE / p for p in args.parity))
 
 
 if __name__ == "__main__":

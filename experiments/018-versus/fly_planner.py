@@ -80,6 +80,7 @@ def main() -> None:
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--attack", nargs="+", required=True)
+    ap.add_argument("--pilot", default=str(sc.PILOT), help="who it is compared with")
     ap.add_argument("--first", type=int, default=61_000)
     ap.add_argument("--n", type=int, default=45)
     ap.add_argument("--modes", nargs="+", default=["homing", "knows"])
@@ -91,7 +92,7 @@ def main() -> None:
     with Pool(args.workers) as pool:
         for name in args.attack:
             brain = brain_of(name)
-            p = sc.duels(brain, args.first, args.n, pool)
+            p = sc.duels(brain, args.first, args.n, pool, args.pilot)
             res[name] = {"pilot": dict(p)}
             print(f"{name}: the pilot lands {p['landed']}/{args.n} {dict(p)}", flush=True)
             for mode in args.modes:

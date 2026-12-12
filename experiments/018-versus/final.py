@@ -94,8 +94,9 @@ def main() -> None:
             (RUNS / "final-old.json").write_text(json.dumps(res))
     if args.export:
         out = {k: read(f"{k}.json") for k in
-               ("final-duels", "final-old", "watch", "int8-solo", "search-any", "search-MMM",
-                "search-BBB", "scout-table", "pointer-pilot", "pointer-hardened")}  # fmt: skip
+               ("final-duels", "final-old", "int8-solo", "int8-hardened", "search-any",
+                "search-MMM", "search-BBB", "scout-table", "pointer-pilot",
+                "pointer-hardened")}  # fmt: skip
         out["planner"] = {p.stem: json.loads(p.read_text()) for p in sorted(RUNS.glob("planner-*"))}
         out["watches"] = {p.stem: json.loads(p.read_text()) for p in sorted(RUNS.glob("watch-*"))}
         z = np.load(RUNS / "scout.npz")

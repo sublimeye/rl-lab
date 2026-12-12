@@ -32,9 +32,9 @@ RUNS = HERE / "runs"
 MP = get_context("spawn")
 
 
-def worker(conn, pilot: str, n: int, seed: int) -> None:
+def worker(conn, pilot: str, n: int, seed: int, shots: int) -> None:
     os.environ["OMP_NUM_THREADS"] = "1"
-    env = ve.AttackEnv(n, load(pilot), seed)
+    env = ve.AttackEnv(n, load(pilot), seed, budget=shots)
     conn.send(env.reset())
     while (a := conn.recv()) is not None:
         conn.send(env.step(a))
@@ -59,6 +59,7 @@ def main() -> None:
     ap.add_argument("--eval-every", type=int, default=15)
     ap.add_argument("--dev-n", type=int, default=900)
     ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--shots", type=int, default=ve.SHOTS, help="a flight")
     args = ap.parse_args()
 
     import torch as th
@@ -77,7 +78,7 @@ def main() -> None:
     conns = []
     for w in range(args.workers):
         a, b = MP.Pipe()
-        MP.Process(target=worker, args=(b, args.pilot, args.envs, args.seed * 1000 + w),
+        MP.Process(target=worker, args=(b, args.pilot, args.envs, args.seed * 1000 + w, args.shots),
                    daemon=True).start()  # fmt: skip
         conns.append(a)
     first = [c.recv() for c in conns]
@@ -179,7 +180,7 @@ def main() -> None:
                "entropy": round(float(np.mean(ents)), 3)}  # fmt: skip
         if it % args.eval_every == 0 or it == 1:
             net = numpy_net(actor)
-            c = sc.duels(ve.NetBrain(net), 60_000, args.dev_n, pool, args.pilot)
+            c = sc.duels(ve.NetBrain(net, budget=args.shots), 60_000, args.dev_n, pool, args.pilot)
             row["dev"] = dict(c)
             save(net, out / "last.npz")
             save(numpy_net(critic), out / "critic.npz")
@@ -195,7 +196,9 @@ def main() -> None:
     save(numpy_net(actor), out / "last.npz")
     save(numpy_net(critic), out / "critic.npz")
     for tag in ("last", "best"):
-        c = sc.duels(ve.NetBrain(load(out / f"{tag}.npz")), 64_000, 2000, pool, args.pilot)
+        c = sc.duels(
+            ve.NetBrain(load(out / f"{tag}.npz"), budget=args.shots), 64_000, 2000, pool, args.pilot
+        )
         log(f"{tag}: stops {2000 - c['landed']} of 2000 other duels {dict(c)}")
     for c in conns:
         c.send(None)

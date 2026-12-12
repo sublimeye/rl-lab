@@ -75,6 +75,7 @@ class VersusFleet(Fleet):
 
     arm = 1.0
     brain = None
+    budget = SHOTS  # shots a flight
 
     def __init__(self, n: int, ph=None, feat=se.FEAT, arm: float = 1.0, brain=None, seed=0):
         super().__init__(n, ph or se.PH45, feat)
@@ -97,7 +98,7 @@ class VersusFleet(Fleet):
         armed = self.arm >= 1.0 or self.arm_rng.random() < self.arm
         super().set_course(i, dict(c, encounters=[]) if armed else c)
         self.armed[i] = armed
-        self.shots[i] = SHOTS if armed else 0
+        self.shots[i] = self.budget if armed else 0
         self.shot_t[i] = -1e3
         self.p_cmd[i] = np.nan
         self.p_num[i] = 0
@@ -265,8 +266,8 @@ class NetBrain:
     """A trained attacker (a solo_net.SoloNet with N_ACT scores): its top order on offer, or,
     given an rng, one drawn from its probabilities (what a pilot practises against)."""
 
-    def __init__(self, net, rng=None):
-        self.net, self.rng = net, rng
+    def __init__(self, net, rng=None, budget: int = SHOTS):
+        self.net, self.rng, self.budget = net, rng, budget
 
     def __call__(self, f: VersusFleet, idx: np.ndarray) -> np.ndarray:
         x, mask = attack_inputs(f, idx), f.order_mask(idx)
@@ -309,9 +310,10 @@ class AttackEnv:
     """The attacker's side: n duels against one pilot. step(orders) -> (inputs, mask, reward,
     done): +1 when the pilot fails to land, however the flight ends, -1 when it lands."""
 
-    def __init__(self, n: int, pilot, seed: int = 0, features=se.FEAT):
+    def __init__(self, n: int, pilot, seed: int = 0, features=se.FEAT, budget: int = SHOTS):
         pay = Reward(progress=0.0, landed=-1.0, failed=1.0, time=0.0)
         self.env = VersusEnv(n, None, 1.0, features, seed, EVERY, pay, timeout=1.0)
+        self.env.fleet.budget = budget
         self.n, self.pilot = n, pilot
         self.idx = np.arange(n)
 
@@ -335,8 +337,9 @@ def duel(pilot, seeds, brain, hold: int = EVERY, cap: int = 1300, features=se.FE
     """Fixed courses, flown once each against `brain` (None: nobody attacks): the outcomes and
     the fleet."""
     env = VersusEnv(len(seeds), brain, 1.0, features, seed=7, hold=hold)
-    x = env.start(seeds)
     f = env.fleet
+    f.budget = getattr(brain, "budget", SHOTS)
+    x = env.start(seeds)
     t = 0
     while (f.outcome == FLYING).any() and t < cap:
         x, _, _, _ = env.step(pilot.act(x, env.mask()))

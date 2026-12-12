@@ -12,7 +12,7 @@
 - Before pushing a site change: `npm run build` in `site/`, preview it, and check desktop, 390px
   mobile and dark mode.
 - Base path is `/rl-lab`: build links with `url()` from `site/src/lib.ts`, never hard-code `/`.
-- Playable experiments (003-tag, 008-flood, 009-beaver, 010-drone, 011-drone2, 012-dodge, 013-frogs, 014-gauntlet, 015-teacher) run the trained network in the browser: the JS port in
+- Playable experiments (003-tag, 008-flood, 009-beaver, 010-drone, 011-drone2, 012-dodge, 013-frogs, 014-gauntlet, 015-teacher, 018-versus) run the trained network in the browser: the JS port in
   `site/src/lib/` must match the Python env. After changing either side, re-export the parity
   fixture (`export_parity` in `experiments/003-tag/evaluate.py`, and in `evaluate_maps.py` for
   random maps, in `evaluate_seek.py` for line of sight and the possibility map, in `evaluate_cone.py` for
@@ -27,7 +27,9 @@
   flights with `publish.py --record 24` in `experiments/015-teacher/`, checked by `test/teacher-replay.test.mjs`; 016 replays
   recorded flights through the same port with a 45-degree tilt: re-record with `export_016.py --record 24` in
   `experiments/016-gpu/`, checked by `test/flawless-replay.test.mjs`; 017 does the same for its networks: re-record with
-  `publish.py --record 24` in `experiments/017-solo/`, checked by `test/solo-replay.test.mjs`) and run `npm test` in `site/`.
+  `publish.py --record 24` in `experiments/017-solo/`, checked by `test/solo-replay.test.mjs`; for 018 `export.py --parity
+  ../017-solo/pilot/solo.npz nets/attacker.npz nets/hardened.npz nets/attacker-hardened.npz` in `experiments/018-versus/` and `site/src/lib/versus-sim.js`, which also ports 015's moves and
+  controller and 017's inputs) and run `npm test` in `site/`.
 
 ## Notes and ways of working
 

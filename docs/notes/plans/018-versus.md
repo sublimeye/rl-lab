@@ -1,6 +1,6 @@
 # 018: You versus the pilot
 
-**Status:** running since 2026-12-11. **Folder:** `experiments/018-versus/`
+**Status:** done, 2026-12-11: [post 18](https://sublimeye.github.io/rl-lab/posts/018-versus/). **Folder:** `experiments/018-versus/`
 
 ## The idea
 
@@ -143,3 +143,29 @@ brain changes.** So a hit can't be put down to a faster missile.
   three per pilot. No more pilot rounds: the question is what these four are worth.
 - 2026-12-11, `long3`: 1,910 of 2,000 stopped (95.5%), over the line set beforehand. It levelled off at
   about 860 of 900 from minute 15. So an hour of practice made the pilot slower to beat, not safe.
+- 2026-12-11, three fresh 5-minute attackers per pilot, flights stopped of 2,000: post 17's pilot 1988, 1992, 1980;
+  `p1` 1956, 1947, 1943; `p2` 1795, 1742, 1703; `p3` 1497, 1747, 1764. The drop from `p1` to `p2` is real;
+  `p2` and `p3` overlap, so round 3 can't be called a gain. `a3`'s 1,497 was the lucky seed.
+- A fresh review of the code found no fault in the numbers, and several in the game (fixed: an extra drawing
+  loop after each watched duel, a duel credited to the wrong pair after switching, a finger put back on the
+  picture launching by mistake). Left as it is: a third missile within 4 s replaces the first, as the simulator
+  holds two.
+- **The hardened pilot is `p3`:** the last of the rounds, 978 of 1,000 dev courses. Not chosen by duels.
+- 2026-12-11, final duels (70000 to 70999, flown once), landed of 1,000: post 17's pilot 6, 4, 3 against its own three
+  attackers; `p3` 996, 993, 992 against those, 252, 143, 101 against its own three and 46 against `long3`. Nobody
+  attacking: 1,000 and 997. Post 17's test and fresh sets: `p3` 196 and 197 (post 17's pilot 194 and 190), open pad
+  191 (193). So the hardening cost nothing there.
+- How `p3` is beaten now (`watch.py`): `long3` and `a3` open with a bird in all 400 flights, then feint with a missile;
+  without steering `long3` drops from 388 to 187 of 400, with no missiles to 2. `a0` needed one missile.
+- **Question left: is one threat still enough?** `long3` held to one shot only ever fires its bird, so that says
+  nothing. A fresh attacker trained with a one-shot budget against `p3` (`one3`), limit 15 minutes
+  (`long3` levelled off by then). Then the planner flies `long3`'s attacks, and no more training.
+- 2026-12-11, `one3`: held to one shot and trained for it, an attacker stops 1,520 of 2,000 flights of `p3`. So one
+  well-steered missile is still enough three times in four. No more training after this.
+- 2026-12-11, can `p3`'s attackers be survived (45 duels, 61000 up): against `long3` the pilot lands 2, the planner
+  expecting plain homing 41, the planner that knows the attacker 44. Against the best script: 5 and 45 (the third wasn't flown).
+- 2026-12-11, what the new attackers do: all four with three shots open bird, missile, missile, and nearly every
+  hit has three threats in the air (`long3`: 366 of 382). A pretend player's quick feint stops 131 of 400 flights of post
+  17's pilot and 22 of the hardened one's.
+- 2026-12-11, done. Final networks in `experiments/018-versus/nets/`; leftovers in `gaps.md`, skipped ideas in `ideas.md`.
+  Lesson for the next one: train at least three opponents before calling a trend a trend.

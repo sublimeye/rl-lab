@@ -8,12 +8,21 @@ Loose ends in finished experiments, with the post they come from.
   off the course or in the water. The planner lands all 400.
 - **Plain practice has flattened** near 98% of the dev courses, and five more ideas didn't help.
 - **It doesn't work the sticks.** A hand-written controller turns its moves into motor commands.
-- **It doesn't fly live on the site,** only as recorded flights. The browser port has no moves, no
-  controller and no frog-strike memory. Post 18 needs all three.
 - **Practice from nothing was tried once,** for 15 minutes, with one setting (0 of 1,000).
 - **The shield is still slow:** about half the planner's time on the laptop. Post 16 left finding out
   where that time goes for later.
 - **Exact positions of every threat** are handed to the pilot. No real drone gets that.
+
+## You versus the pilot (post 18)
+
+- **The hardened pilot isn't safe.** Attackers with 25 minutes of practice stop 95% of its flights; one missile
+  alone, 76%.
+- **Round 3 may have done nothing:** its three attackers' results overlap round 2's.
+- **Only one long attacker** (25 minutes) and one single-shot attacker were trained, each once.
+- **How well people do is unknown.** The site keeps no scores; only a pretend player was measured.
+- **A third missile within 4 s replaces the first,** because the simulator holds two. Someone quick
+  can see one vanish.
+- **Pressing New duel mid-flight** leaves that duel out of the tally.
 
 ## Earlier posts
 
@@ -23,4 +32,5 @@ Loose ends in finished experiments, with the post they come from.
 ## The lab itself
 
 - **Most training output lives only on one laptop.** `runs/` is git-ignored, so a fresh clone has only
-  the networks exported for the site, plus post 17's final pilot in `experiments/017-solo/pilot/`.
+  the networks exported for the site, plus the final networks of posts 17 and 18
+  (`experiments/017-solo/pilot/`, `experiments/018-versus/nets/`).

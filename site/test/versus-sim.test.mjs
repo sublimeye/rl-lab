@@ -2,7 +2,7 @@
 // network; the attacker's launches, steering, scripts and inputs) against flights flown in Python
 // (experiments/018-versus/export.py --parity writes test/versus-parity.json).
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { K_PURSUERS, OUTCOMES } from "../src/lib/gauntlet-sim.js";
 import {
@@ -30,8 +30,9 @@ const read = (name) => {
   const b = readFileSync(new URL(name, data));
   return unpackNet8(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
 };
-const pilot = read("pilot.bin");
-const attacker = existsSync(new URL("attacker.bin", data)) ? read("attacker.bin") : null;
+const nets = Object.fromEntries(
+  ["pilot", "attacker", "hardened", "attacker-hardened"].map((n) => [n, read(`${n}.bin`)]),
+);
 const worst = {};
 const close = (a, b, tol, what, tag) => {
   assert.equal(a.length, b.length, `${what}: length`);
@@ -45,11 +46,12 @@ const close = (a, b, tol, what, tag) => {
 test("the 59 moves are Python's", () => assert.deepEqual(MOVES, fx.moves));
 
 for (const f of fx.flights) {
-  const by = f.brain === null ? "nobody" : f.brain === "net" ? "the trained attacker" : "a script";
-  test(`duel ${f.seed} against ${by} flies as in Python`, () => {
+  const by = f.brain === null ? "nobody" : f.brain in nets ? `the trained ${f.brain}` : "a script";
+  test(`duel ${f.seed}, ${f.pilot} against ${by} flies as in Python`, () => {
+    const pilot = nets[f.pilot];
     const d = newDuel(f.seed);
     const p = newPilot(pilot, d, 0);
-    const brain = f.brain === null ? null : f.brain === "net" ? netBrain(attacker) : scriptBrain(f.brain);
+    const brain = f.brain === null ? null : f.brain in nets ? netBrain(nets[f.brain]) : scriptBrain(f.brain);
     const looks = new Map(f.looks.map((l) => [l.u, l]));
     f.states.forEach((s, u) => {
       const want = looks.get(u);
@@ -82,7 +84,7 @@ test("the fixture has launches of both kinds and orders to turn", () => {
 
 test("a person's threat turns toward the pointer, and the budget holds", () => {
   const d = newDuel(60_101);
-  const p = newPilot(pilot, d, 0);
+  const p = newPilot(nets.pilot, d, 0);
   assert.equal(launch(d, 0, 6), false, "too early");
   for (let u = 0; u < 60; u++) flyUpdate(p);
   assert.equal(launch(d, 0, 6), true);

@@ -340,6 +340,7 @@ const config = {
     colors: any = null;
     phase: 'ready' | 'fly' | 'over' = 'ready';
     nextAt = 0;
+    loads = 0;
     pointer: { px: number; py: number } | null = null; // on the scene, CSS pixels
     aimY = 6.5; // the keyboard's launch height
     keys = new Set<string>();
@@ -358,18 +359,30 @@ const config = {
       this.addEventListener('keydown', (e) => this.key(e, true));
       this.addEventListener('keyup', (e) => this.key(e, false));
       this.scene.addEventListener('blur', () => this.keys.clear());
+      let held = 0; // when a finger took hold of a threat in flight
       const at = (e: PointerEvent) => {
         const r = this.scene.getBoundingClientRect();
         this.pointer = { px: e.clientX - r.left, py: e.clientY - r.top };
       };
       this.scene.addEventListener('pointermove', at);
       this.scene.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || !e.isPrimary) return;
         at(e);
         if (!this.isYou()) return;
+        // a finger put back on the picture steers the threat in flight; a quick tap launches
+        if (e.pointerType !== 'mouse' && this.phase === 'fly' && steered(this.d) >= 0) {
+          held = performance.now();
+          return;
+        }
         this.tap();
       });
       // a finger lifted, or a mouse off the picture: the threat homes by itself
-      this.scene.addEventListener('pointerup', (e) => e.pointerType !== 'mouse' && (this.pointer = null));
+      this.scene.addEventListener('pointerup', (e) => {
+        if (e.pointerType === 'mouse' || !e.isPrimary) return;
+        if (held && performance.now() - held < 220 && this.phase === 'fly') this.shoot();
+        held = 0;
+        this.pointer = null;
+      });
       this.scene.addEventListener('pointerleave', () => (this.pointer = null));
       this.scene.addEventListener('pointercancel', () => (this.pointer = null));
       const recolor = () => (this.colors = null);
@@ -407,13 +420,18 @@ const config = {
       this.toggleAttribute('data-you', you);
       this.q<HTMLElement>('.weapons').hidden = !you;
       this.q<HTMLButtonElement>('.go').disabled = true;
+      // the duel in the air stops here: it belongs to the pair being replaced
+      const ticket = ++this.loads;
+      this.phase = 'ready';
+      this.net = null;
       try {
         const net = await this.fetchNet(this.cfg.pilots[Number(pilot)].src);
         const a = you ? null : this.cfg.attackers[Number(who)];
         const brain = !a ? null : a.plan ? scriptBrain(a.plan) : netBrain(await this.fetchNet(a.src!));
-        if (this.val('.attacker') !== who || this.val('.pilot') !== pilot) return; // changed meanwhile
+        if (ticket !== this.loads) return; // changed meanwhile
         [this.net, this.brain] = [net, brain];
       } catch {
+        if (ticket !== this.loads) return;
         this.status('Could not load the network.');
         return;
       }
@@ -460,13 +478,15 @@ const config = {
     }
 
     key(e: KeyboardEvent, down: boolean) {
-      if (!this.isYou() || e.target !== this.scene) return;
+      if (!this.isYou() || e.target !== this.scene || (down && (e.metaKey || e.ctrlKey || e.altKey))) return;
       const k = e.key.toLowerCase();
       const map: Record<string, string> = { w: 'up', arrowup: 'up', s: 'down', arrowdown: 'down' };
       if (k in map) {
         e.preventDefault();
-        if (down) this.keys.add(map[k]);
-        else this.keys.delete(map[k]);
+        if (down) {
+          this.keys.add(map[k]);
+          this.pointer = null; // the keys take over from a mouse resting on the picture
+        } else this.keys.delete(map[k]);
       } else if (down && (k === ' ' || k === 'enter')) {
         e.preventDefault();
         if (e.repeat) return;
@@ -512,8 +532,11 @@ const config = {
     }
 
     loop = () => {
-      this.raf = 0;
-      if (!this.visible) return;
+      // (raf stays set while a frame is drawn, so a duel that starts there starts no second loop)
+      if (!this.visible) {
+        this.raf = 0;
+        return;
+      }
       const now = performance.now();
       const dt = Math.min(0.1, (now - (this.last || now)) / 1000);
       this.last = now;

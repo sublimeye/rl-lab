@@ -2,12 +2,11 @@
 
 ## Now
 
-**018, you versus the pilot.** You play the threats against post 17's pilot; then a trained attacker
-looks for its blind spots. [Plan](plans/018-versus.md).
+Nothing running. 018, you versus the pilot, is [done](plans/018-versus.md).
 
 ## Next
 
-Picked on 2026-12-11, to come back to after 018. No order yet; each gets its number when it starts.
+Picked on 2026-12-11. No order yet; each gets its number when it starts.
 Everything runs on the laptop, one experiment at a time.
 
 | Idea | In one line | Plan |
@@ -25,6 +24,14 @@ off, 83 to 160. There may be no tidy "missile neuron" to find.
 how to stop it settling into something dull (everyone dead, or everyone standing still).
 
 ## Parked
+
+Came up in 018 and skipped:
+
+- **Keep the rounds going.** Three rounds helped a little and the third maybe not at all. A league
+  (many attackers at once, as post 4 tried) would be the next thing, not more of the same.
+- **Tell the pilot less, or more:** swap the "closest approach if neither turned" input for the
+  closest the threat *could* come if it turned as hard as it can.
+- **Let the attacker time the frogs.** Left out because the pilot's frog memory assumes a steady beat.
 
 Suggested on 2026-12-11 and not picked:
 

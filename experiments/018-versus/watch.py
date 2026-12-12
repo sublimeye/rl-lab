@@ -50,6 +50,7 @@ def watch(pilot, brain, seeds) -> dict:
     n = len(seeds)
     togo, kinds, wide = [], [], [[] for _ in range(4)]
     had = f.shots.copy()
+    opening, air = [""] * n, np.zeros(n, int)
     while (f.outcome == FLYING).any() and f.ticks.max() < 3900:
         k = f.steered()
         st = np.nonzero((k >= 0) & (f.outcome == FLYING))[0]
@@ -62,11 +63,14 @@ def watch(pilot, brain, seeds) -> dict:
             miss, r = np.hypot(dx + rvx * t, dy + rvy * t), np.hypot(dx, dy)
             for b, (lo, hi) in enumerate(((20, 30), (12, 20), (6, 12), (0, 6))):
                 wide[b].extend(miss[(r >= lo) & (r < hi)].tolist())
+        live = f.outcome == FLYING
+        air[live] = f.p_on.sum(1)[live]
         x = env.step(pilot.act(x, env.mask()))[0]
         new = np.nonzero(f.shots < had)[0]
         for i in new:
             slot = f.p_num[i].argmax()
             kinds.append(int(P_KIND[slot]))
+            opening[i] += "BM"[P_KIND[slot]]
             togo.append(float(np.abs(f.goal()[0][i] - f.x[i])))
         had = f.shots.copy()
     out = np.array([OUTCOMES[o] for o in f.outcome])
@@ -78,6 +82,8 @@ def watch(pilot, brain, seeds) -> dict:
         "stopped": int((out != "landed").sum()),
         "n": n,
         "shots_used": np.bincount(ve.SHOTS - f.shots, minlength=4).tolist(),
+        "order": dict(Counter(opening).most_common()),  # B a bird, M a missile
+        "in_air_at_hit": np.bincount(air[hit], minlength=5).tolist(),  # threats, the hitter too
         "missiles": int(sum(kinds)),
         "birds": int(len(kinds) - sum(kinds)),
         "launched_togo": np.percentile(togo, [10, 50, 90]).round(1).tolist() if togo else None,

@@ -1,8 +1,9 @@
 """Search for the script that beats the pilot most often (post 18; nothing is trained).
 
 Cross-entropy search over a script's 15 numbers: each round flies `--pop` scripts on `--duels`
-courses each (60000 up, different ones every round), keeps the best tenth, and draws the next
-round round them. The best of the last round is flown again on other courses.
+courses each (150000 up, different ones every round), keeps the best tenth, and draws the next
+round round them. The 20 best then fly 400 other courses (350000 up) and the top one is kept, so
+its own figure flatters it a little: final.py flies it again.
 
 uv run experiments/018-versus/search.py --rounds 8 --only MMM
 """

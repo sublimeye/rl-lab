@@ -23,6 +23,7 @@ Small reinforcement-learning experiments, trained on a laptop and replayed in th
 | [015 Taught by a planner](https://sublimeye.github.io/rl-lab/posts/015-teacher/) | A look-ahead planner on copies of the simulator lands all 200 gauntlet courses; copying it into post 14's network (DAgger) and fine-tuning with PPO; what makes a teacher copyable, and what doesn't |
 | [016 All 200, fairly](https://sublimeye.github.io/rl-lab/posts/016-flawless/) | A planner that knows only what a pilot could lands all 200 (and 200 new courses) with a 45° drone; a network copying it lands 1-6 alone, 400 of 400 as a shortlist for a short search; the planner and the training ported to a rented GPU |
 | [017 Flying solo](https://sublimeye.github.io/rl-lab/posts/017-solo/) | Three looks before training, each finding a different fault: post 16's copy had memorised its flights; practice (PPO over the moves) was paid to hurry; and a pilot deciding 20 times a second can't commit. Fitted to "any safe move", paid only to land and deciding every 0.2 s, the network alone lands 194 of 200 test courses and 190 of 200 fresh ones (193 of 200 with no frog on the pad) after 110 minutes of practice on a laptop |
+| [018 You versus the pilot](https://sublimeye.github.io/rl-lab/posts/018-versus/) | You launch and steer the birds and missiles against post 17's pilot, live in the browser; a trained attacker finds its blind spot in 5 minutes (aim wide, turn in late) and stops 99% of flights; three rounds of practice cure the pilot of every attacker it met, and fresh ones still beat it |
 
 ## Layout
 
@@ -104,10 +105,18 @@ experiments/017-solo/
   train.py                PPO over the 59 moves, from a safe-move copy or from nothing (8 processes x 1024 drones, the network on the Mac's GPU)
   solo_eval.py, publish.py, summarize.py   tests, recorded flights + site data, the numbers the post quotes
   pilot/                  the post's final network and its value network (runs/ is git-ignored)
+experiments/018-versus/
+  versus_env.py           the duel: post 17's world with the birds and missiles launched and steered by an attacker (3 shots a flight)
+  scripts.py, search.py   scripted attackers, a random scout of them, and a search for the best
+  fly_planner.py          can it be survived? the fair planner flies the same duels, with and without knowing the attacker
+  train_attacker.py, train_pilot.py   PPO for either side against the other, frozen; rounds.sh and seeds.sh run the post's rounds
+  watch.py, pointer.mjs   what an attacker does, and with parts taken away; a pretend player at the browser's game
+  final.py, export.py     the final duels and site data; 8-bit networks and the parity fixture
+  nets/                   the hardened pilot, its value network, and the two attackers on the site
 docs/notes/               thoughts, ideas, gaps, and a plan + progress log per experiment
 site/                     Astro blog, deployed to GitHub Pages
   src/content/posts/      one .mdx post per experiment
-  src/components/         Replay (canvas player), OutcomeChart, EvalChart, StartMaps, TagGame, MapGallery, SeekGame, SeekFrames, ConeGame, FloodGame, FloodReplay, FloodChart, BeaverGame, BeaverChart, DroneGame, DroneChart, StickTrace, Drone2Game, DodgeGame, FrogGame, GauntletGame
+  src/components/         Replay (canvas player), OutcomeChart, EvalChart, StartMaps, TagGame, MapGallery, SeekGame, SeekFrames, ConeGame, FloodGame, FloodReplay, FloodChart, BeaverGame, BeaverChart, DroneGame, DroneChart, StickTrace, Drone2Game, DodgeGame, FrogGame, GauntletGame, VersusGame
   src/lib/tag-sim.js      browser port of experiments/003-tag/tag_env.py, maps.py + the policy network
   src/lib/tag-sight.js    browser port of experiments/003-tag/sight.py (006)
   src/lib/tag-cone.js     browser port of experiments/003-tag/cone.py (007)
@@ -118,6 +127,7 @@ site/                     Astro blog, deployed to GitHub Pages
   src/lib/dodge-sim.js    browser port of experiments/012-dodge/dodge_env.py (one drone, its threats, camera and pilots)
   src/lib/frog-sim.js     browser port of experiments/013-frogs/frog_env.py (+ frogs, memory and the countdown head)
   src/lib/gauntlet-sim.js browser port of experiments/014-gauntlet/gauntlet_env.py (one drone, its pursuers, frogs and the pilot)
+  src/lib/versus-sim.js   browser port of post 17's pilot (moves, controller, frog memory, network) and experiments/018-versus/versus_env.py
   test/                   node tests: the JS port must match trajectories and maps exported from Python
   public/data/            exported replays (committed, small JSON)
 ```

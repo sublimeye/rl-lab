@@ -168,3 +168,19 @@ def test_attack_inputs_do_not_care_which_way_the_route_runs():
         x = ve.attack_inputs(f, both)
         assert np.abs(x[0] - x[1]).max() < 1e-4
     assert f.shots[0] == 1
+
+
+def test_a_one_shot_budget_gives_one_shot():
+    import versus_env as ve
+
+    brain = RandomBrain()
+    for budget in (1, 3):
+        brain.budget = budget
+        _, f = ve.duel(Scripted(), list(range(60_000, 60_006)), brain)
+        assert f.budget == budget
+        assert (f.p_num <= ve.SHOTS).all()
+        assert (budget - f.shots).max() == budget
+        assert (f.shots >= 0).all()
+    env = ve.AttackEnv(4, Scripted(), budget=1)
+    env.reset()
+    assert (env.env.fleet.shots == 1).all()

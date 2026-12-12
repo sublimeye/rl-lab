@@ -2,13 +2,235 @@
 title: "You versus the pilot"
 number: 18
 date: 2026-12-11
-summary: "Draft."
+summary: "You steer the birds and missiles against post 17's pilot. Then I trained a network to do it: in 5 minutes it learned to stop 99% of flights with one missile, by aiming wide and turning in late. An hour of practice against such attackers cured the pilot of every one it had met, and new ones still beat it."
 ---
 
 import VersusGame from '../../components/VersusGame.astro';
+import DroneChart from '../../components/DroneChart.astro';
+
+[Post 17's pilot](../017-solo/) lands 194 of 200 test courses. The birds and missiles on those
+courses all do the same thing: head straight for the drone. Here they get a brain. First yours,
+then a trained one.
+
+You have three shots a flight. The bodies are the ones the pilot practised against: no faster, no
+sharper in the turn. Only the steering is new.
 
 <VersusGame
-  pilots={[{ src: '018-versus/pilot.bin', label: "Post 17's pilot" }]}
-  attackers={[{ src: '018-versus/attacker.bin', label: 'The trained attacker' }, { plan: [[30.42,1,1,1,-2.37],[45.2,1,1,1,-2.2],[80.21,0,5,1,2.04]], label: 'The best script' }]}
-  caption="x"
+  pilots={[
+    { src: '018-versus/pilot.bin', label: "Post 17's pilot" },
+    { src: '018-versus/hardened.bin', label: 'The hardened pilot' },
+  ]}
+  attackers={[
+    { src: '018-versus/attacker.bin', label: "Trained on post 17's pilot" },
+    { src: '018-versus/attacker-hardened.bin', label: 'Trained on the hardened' },
+    { plan: [[30.42, 1, 1, 1, -2.37], [45.2, 1, 1, 1, -2.2], [80.21, 0, 5, 1, 2.04]], label: 'The best script' },
+  ]}
+  caption="Click (or tap) to launch at that height, then steer with the pointer. On a phone, hold your finger down to steer and tap to launch another. Keys: space launches, up and down steer, B and M pick a bird or a missile. The pilot runs live in your browser, and the drone has to reach the pad marked LAND."
 />
+
+**Try this:** point a missile straight at the drone, and it usually dodges. Then aim a few metres
+below it, and turn in when the missile is about 12 m away. A pretend player with quick hands stops
+one flight in three that way, against one in ten by pointing.
+
+## The blind spot
+
+Before training anything, I searched for a fixed script that beats the pilot. The best one stops
+92% of flights. It aims its missiles about 2 m below the drone and turns in late.
+
+The reason is in what the pilot is told. For each threat it gets the closest approach *if neither
+side turned*: the dashed line in the game. In its practice every missile turned straight
+for it, so "2 m wide" meant the dodge had worked. My reading: that's why it holds its line while a
+steered missile is still set to pass wide, until it's too late.
+
+## A trained attacker
+
+A network then practised attacking, paid only when the pilot failed to land. After 5 minutes it
+stopped 99% of flights, and it found the same trick unaided. Its missile is set to pass about
+2.5 m wide when it is 20 to 30 m away, and 0.2 m in the last 6 m. It rarely needs a second shot. Left to home by themselves,
+the same launches stop 4%.
+
+Is that fair, or just impossible to dodge? Post 16's planner flew 45 duels against an attacker
+like it. Told how the attacker thinks, it landed all 45. The pilot landed none.
+
+## Fighting back
+
+So the pilot practised for 20 minutes, half of it against the attackers so far. Then a fresh
+attacker, starting from nothing, got 5 minutes to beat the new pilot. Three rounds of that:
+
+| Landed, of 1,000 | Against the first attackers | Against fresh attackers, trained to beat it |
+|---|---|---|
+| Post 17's pilot | 3 to 6 | 3 to 6 |
+| After round 1 | 984 to 994 | 22 to 33 |
+| After round 2 | 990 to 997 | 110 to 190 |
+| After round 3 (the hardened pilot) | 992 to 996 | 101 to 252 |
+
+Each range covers three attackers. It cost nothing on post 17's courses: 196 of 200 test and 197
+of 200 fresh ones, against 194 and 190.
+
+It stopped falling for the old trick, and the attackers found another. All four I trained
+against the hardened pilot with three shots, each from nothing, settled on the same opening: a bird first, then two
+missiles while the bird is still about. Nearly every hit comes with three threats in the air.
+
+<DroneChart
+  src="018-versus/eval.json"
+  title="Flights stopped by a fresh attacker"
+  x="minutes"
+  axis="Minutes the attacker has practised"
+  measure="Stopped"
+  groups={[
+    { key: 'post17', label: "Against post 17's pilot" },
+    { key: 'p1', label: 'Against the pilot after round 1' },
+    { key: 'p3', label: 'Against the pilot after round 3' },
+  ]}
+  caption="900 duels at each check. Thin lines: three attackers each, trained from different random starts. Bold: their mean."
+/>
+
+The rounds made the pilot slower to beat, not safe. Given 25 minutes instead of 5, an attacker
+stops 95% of the hardened pilot's flights.
+
+## What's left
+
+- **One good missile is still enough, most of the time.** An attacker allowed a single shot, and
+  trained for it, stops 76% of the hardened pilot's flights.
+- **These duels can nearly all be survived.** Against that 25-minute attacker, post 16's planner
+  lands 41 of 45 without being told how it thinks, and 44 when told. The hardened pilot lands 2.
+- **Round 3 may have done nothing.** Its range overlaps round 2's. I trained one attacker per round
+  at first, and it looked like steady progress. Two more per round showed that was partly luck.
+
+## What I take from it
+
+- **A pilot learns the opponents it meets.** 194 of 200 was a score against missiles that
+  fly straight at you.
+- **Test a defence with a new attacker, not the one it practised on.** Against the old ones the
+  pilot looked cured after one round. ([Post 4](../004-tag-selfplay/) ran into the same thing.)
+- **Look at what the pilot is told.** "Where it would pass if neither turned" is a fine input until
+  the other side can turn.
+
+<details class="more">
+<summary>About 6 more minutes, if you're interested: the rules, every number, and the checks</summary>
+
+### The rules
+
+- Each course keeps its wind, its length and the frog on its pad. Its own birds and missiles are taken out;
+  the attacker replaces them.
+- Three shots a flight, at least 1 s apart, launched 34 m ahead of the drone, between 1.5 and 11.5 m up.
+  None in the first 8 m or the last 12 m.
+- Missile: 11 m/s, turns at up to 0.45 rad/s, 4 s of fuel. Bird: 7 m/s, 2 rad/s, 14 s, and it
+  commits to a straight line about 1 s before contact.
+- You steer the newest shot. Older ones head for the drone by themselves.
+- The attacker wins any flight the pilot doesn't land, however it ends.
+- Scripts and networks give an order every 0.2 s, as the pilot does. You steer all the time.
+- The simulator holds two missiles at once, so a third within 4 s replaces the first.
+
+### Is it the same pilot in your browser?
+
+The browser runs its own copy of the simulator, the 59 moves, the controller and the networks.
+Nine duels recorded in Python replay there with every move the same. The networks are stored
+as 8-bit numbers to keep the download small (596 kB a pilot). On 2,000 dev courses that lands 1,956
+against 1,958 for post 17's pilot, and 1,954 against 1,941 for the hardened one.
+
+### Scripts
+
+A script is three shots: when, which, at what height, and whether it heads for the drone, aims off it until 12 m
+away, or waits at the pad.
+
+- 45,000 random scripts, one duel each, stopped 16.3% of flights.
+- A search (8 rounds, keeping the best tenth each time) found one that stopped 367 of 400. That was the best of
+  20 finalists, so it flatters itself a little; on the final 1,000 courses it stops 924.
+- The best script with birds only stops 31%.
+- Three evenly spread shots that head straight for the drone, much like the courses' own threats, stop 139 of
+  1,000. With nobody attacking, post 17's pilot lands all 1,000.
+
+### What the attackers do
+
+400 duels each. "Passes" is how far from the drone the steered threat would pass if neither turned, the number
+the pilot is told (the median).
+
+| Attacker's practice | 5 minutes | 25 minutes |
+|---|---|---|
+| Against | Post 17's pilot | The hardened pilot |
+| Stopped | 398 | 388 |
+| Without steering | 17 | 187 |
+| One shot only | 382 | 1 |
+| Passes, 20 to 30 m out | 2.6 m | 3.2 m |
+| Passes, under 6 m | 0.2 m | 0.5 m |
+
+The second attacker's one shot is always a bird, so that 1 says nothing about a lone missile.
+For that I trained an attacker with a budget of one shot, for 15 minutes: it stops 1,520 of 2,000.
+
+### Every attacker against every pilot
+
+Landed of 1,000 courses used for nothing else, flown once each. Rows: the attackers, by the
+pilot they were trained to beat.
+
+| Attacker | Post 17's pilot | Round 1 | Round 2 | Round 3 |
+|---|---|---|---|---|
+| Nobody | 1,000 | 997 | 997 | 997 |
+| Three evenly spread shots | 861 | 952 | 959 | 970 |
+| The best script | 76 | 975 | 988 | 986 |
+| Post 17's pilot, first | 6 | 994 | 997 | 996 |
+| Post 17's pilot, second | 4 | 987 | 990 | 993 |
+| Post 17's pilot, third | 3 | 984 | 994 | 992 |
+| Round 1, first | 756 | 33 | 987 | 990 |
+| Round 1, second | 715 | 22 | 980 | 975 |
+| Round 1, third | 852 | 25 | 963 | 925 |
+| Round 2, first | 168 | 193 | 110 | 963 |
+| Round 2, second | 167 | 250 | 140 | 885 |
+| Round 2, third | 160 | 218 | 190 | 464 |
+| Round 3, first | 326 | 373 | 341 | 252 |
+| Round 3, second | 190 | 292 | 359 | 143 |
+| Round 3, third | 66 | 200 | 379 | 101 |
+| Round 3, 25 minutes | 119 | 231 | 291 | 46 |
+
+Each pilot practised against the first attacker of each earlier row (and the best script and the evenly spread one),
+never against the second and third. Those show how far a cure carries: the pilot after round 3 lands 885 and
+464 against two attackers of round 2 it had not met.
+
+### The planner's duels
+
+45 courses, the same for all. "Expects homing": the planner assumes the threats head straight for it.
+"Knows the attacker": its look-ahead runs the attacker's own network.
+
+| Attacker | The pilot it targets | Planner, expects homing | Planner, knows the attacker |
+|---|---|---|---|
+| The best script | 5 | 45 | |
+| A 7-minute attacker | 0 | 26 | 45 |
+| The 25-minute attacker | 2 | 41 | 44 |
+
+The 7-minute attacker is my first run, with the same settings as the others. I didn't fly the last
+column for the script: the planner already lands every course without it.
+
+### Post 17's courses again
+
+| Landed of 200 | Test | Fresh | No frog on the pad |
+|---|---|---|---|
+| Post 17's pilot | 194 | 190 | 193 |
+| After round 1 | 191 | 192 | 190 |
+| After round 2 | 193 | 197 | 197 |
+| After round 3 | 196 | 197 | 191 |
+
+Differences of a few courses are luck.
+
+### A pretend player
+
+To see whether a hand can do this, I wrote a simple one: it launches as soon as it may, at the drone's
+height. 400 duels against each pilot:
+
+| Stopped of 400 | Post 17's pilot | The hardened pilot |
+|---|---|---|
+| Missile, pointed at the drone, 0.2 s late | 39 | 11 |
+| Missile, aimed 3 m below until 12 m away | 131 | 22 |
+| Missile, aimed 5 m below until 18 m away, 0.2 s late | 96 | 7 |
+| Bird, pointed at the drone, 0.2 s late | 11 | 8 |
+
+### The training
+
+- **Attackers:** PPO, 8 processes of 1,024 duels, two layers of 256, 18 possible orders (wait, five turns,
+  a bird or a missile at six heights). Paid +1 if the pilot doesn't land and −1 if it does, nothing for near
+  misses. About 20 million decisions in 5 minutes.
+- **Pilots:** post 17's practice, pay and courses, with half the courses flown as duels against two scripts
+  and the first attacker of each earlier round. The attackers draw their orders from their probabilities, so the pilot can't
+  learn one by heart. Each round carries on from the last, 20 minutes each.
+- **In total** about 2 hours 50 minutes of training on the laptop: 1 hour for the pilots, the rest for 15 attackers.
+
+</details>
