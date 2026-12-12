@@ -1,6 +1,6 @@
 # 018: You versus the pilot
 
-**Status:** next up, not started. **Folder:** `experiments/018-versus/`
+**Status:** running since 2026-12-11. **Folder:** `experiments/018-versus/`
 
 ## The idea
 
@@ -45,11 +45,26 @@ Laptop only (M1 Pro, 10 cores, 16 GB), one training run at a time, no rented GPU
 pilot took 110 minutes of practice here. Steps 1 to 3 need no training. Before a long run: power
 plugged in, lid open, `caffeinate -i`, checkpoints saved as it goes.
 
-## To settle
+## Settled (2026-12-11)
 
-- What you control: only the missile, or also when birds launch and where frogs sit?
-- The attacker's budget: how many threats, how fast, how close to the pad?
-- What counts as winning for you: one hit, or stopping it within a number of tries?
+One rule behind all of it: **the attacker gets the bodies the pilot trained against, and only the
+brain changes.** So a hit can't be put down to a faster missile.
+
+- **What you control:** a bird or a missile, launched and steered. Frogs stay on their own beat
+  (the pilot's frog memory assumes one, so moving it would change the rules, not the player). The
+  course's own encounters are taken out; the attacker replaces them.
+- **The bodies:** missile 11 m/s, 0.45 rad/s, 4 s of fuel; bird 7 m/s (the top of its range), 2 rad/s,
+  14 s, and it still commits to a straight line about 1 s before contact.
+- **The budget:** 3 shots a flight, at least 1 s apart, from 34 m ahead of the drone at 1.5 to 11.5 m
+  up, none before 8 m or within 12 m of the pad (the courses' own limits; a course has about as
+  many threats). You steer the newest; earlier ones home by themselves. Checked with the planner.
+- **Winning:** the attacker wins a flight the pilot doesn't land, however it ends. One course, one duel;
+  the page keeps the tally. The same count for you, the scripts and the trained attacker.
+- **Timing:** scripts and networks decide every 0.2 s, like the pilot. You steer continuously.
+- **Courses:** 60000 up to look for attacks and choose between attackers, 70000 to 70199 for the final
+  table, flown once. Post 17's dev courses for choosing pilots; its test and fresh sets once, at the end.
+- **"Possible":** the fair planner flies the same attacks twice, once expecting ordinary homing and
+  once knowing the attacker's brain. If the second can't land, I count the attack as impossible.
 
 ## Stop rules
 
@@ -60,3 +75,32 @@ plugged in, lid open, `caffeinate -i`, checkpoints saved as it goes.
 ## Log
 
 - 2026-12-11: plan written. Nothing built. Laptop only, and no other experiment alongside it.
+- 2026-12-11: started. Notes and post 17's pilot committed. Questions above settled before building.
+- 2026-12-11, step 1 done: the port (`site/src/lib/versus-sim.js`) flies six duels as Python does, to
+  1e-14, every move the same. The pilot is stored as 8-bit numbers: 596 kB, and 1,956 of 2,000 dev
+  courses against 1,958 for the original.
+- 2026-12-11, step 3, scripts (nothing trained; stops = the pilot didn't land). Nobody attacking: 3 of
+  1,000. Shots spread out and homing, as the courses' do: 158 of 1,000, 133 of them missiles.
+  45,000 random scripts: 16%; two missiles first, as fast as allowed, 42%; three birds 1.5 to 5%.
+- A search over a script's 15 numbers (2 minutes) finds one that stops 92% (400 other courses): two
+  missiles a second apart when the pad is about 30 m away, aimed 2 m below the drone until 12 m
+  away, then homing. Birds only: 31% at best.
+- Why: one missile that homes from there hits 0 of 400. The same missile aimed wide first hits 154. The
+  pilot is told where each threat would pass *if neither turned*, so a feint reads as a miss.
+  And two missiles at once hardly ever happen on the courses it practised on.
+- 2026-12-11, is it survivable: the fair planner, expecting plain homing, lands 45 of 45 duels
+  (61000 to 61044) against that script; the pilot lands 5. The budget stays. "Knowing the brain" is only worth
+  flying where the planner that doesn't know fails, so I stopped that run.
+- **Hypothesis before training an attacker:** the hole is the feint (aim wide, turn in late), helped by
+  two missiles at once. A trained attacker should find it without being shown, match the script's
+  92%, and do better by picking its moment to suit the drone. Run `atk1`: 25 minutes, paid only for a
+  flight that doesn't land. Stop rule: under 30% stopped after 10 minutes, look before going on.
+- 2026-12-11, `atk1`: far past the hypothesis. It matched the script after 2 minutes of practice and
+  stopped 898 of 900 after 7, so I stopped it there instead of at 25. It needs **one** missile: with
+  one shot allowed it stops 391 of 400. Its same launches left to home stop 19 of 400. The
+  steered missile would pass 2.6 m wide (median) 20 to 30 m out, and 0.2 m in the last 6 m.
+  Birds alone: 17 of 400.
+- **Decision:** since a fresh attacker takes 5 minutes, run rounds instead of one long training: attacker,
+  pilot practises against every attacker so far, then a *fresh* attacker from nothing. The measure is
+  how many flights a fresh attacker with 5 minutes stops (posts 4 and 5: beating the old opponent
+  proves little).

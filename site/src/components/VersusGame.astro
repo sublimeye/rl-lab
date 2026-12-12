@@ -1,0 +1,740 @@
+---
+/**
+ * Post 18: you against the pilot. You launch birds and missiles (3 shots a flight) and steer the
+ * newest with the pointer; a trained pilot flies live and tries to land. A script or a trained
+ * attacker can play your side instead. Everything runs in the browser
+ * (site/src/lib/versus-sim.js); networks from experiments/018-versus/export.py.
+ */
+import { url } from '../lib';
+
+interface Props {
+  /** The pilots: an 8-bit network file under public/data and a label. */
+  pilots: { src: string; label: string }[];
+  /** Who can attack besides you: a network file, or a script (scripts.py's three shots). */
+  attackers?: { src?: string; plan?: number[][]; label: string }[];
+  seed?: number;
+  caption?: string;
+}
+const { pilots, attackers = [], seed = 60_007, caption } = Astro.props;
+const config = {
+  pilots: pilots.map((p) => ({ ...p, src: url(`data/${p.src}`) })),
+  attackers: attackers.map((a) => ({ ...a, src: a.src ? url(`data/${a.src}`) : undefined })),
+  seed,
+};
+---
+
+<figure class="versus wide">
+  <rl-versus data-config={JSON.stringify(config)}>
+    <div class="main">
+      <div class="stage">
+        <canvas
+          class="scene"
+          tabindex="0"
+          aria-label="Side view of a drone flying over water toward a pad marked LAND. You attack it: space launches the chosen threat ahead of it, the up and down arrows turn the newest one, B and M choose a bird or a missile."
+        ></canvas>
+      </div>
+      <canvas class="route" aria-hidden="true"></canvas>
+    </div>
+    <div class="side">
+      <p class="status" aria-live="polite">Loading the pilot…</p>
+      <button class="go" type="button" disabled>Start</button>
+      <fieldset class="weapons">
+        <legend>Next shot <span class="ammo"></span></legend>
+        <label><input type="radio" name="weapon" value="1" checked /><span>Missile</span></label>
+        <label><input type="radio" name="weapon" value="0" /><span>Bird</span></label>
+      </fieldset>
+      <div class="controls">
+        <label>
+          Attacker
+          <select class="attacker">
+            <option value="you">You</option>
+            {attackers.map((a, i) => <option value={String(i)}>{a.label}</option>)}
+          </select>
+        </label>
+        <label>
+          Pilot
+          <select class="pilot">
+            {pilots.map((p, i) => <option value={String(i)}>{p.label}</option>)}
+          </select>
+        </label>
+        <label>
+          Speed
+          <select class="speed">
+            <option value="0.25">Quarter speed</option>
+            <option value="0.5" selected>Half speed</option>
+            <option value="1">Real time</option>
+          </select>
+        </label>
+        <label class="check"><input class="same" type="checkbox" /> Replay the same course</label>
+      </div>
+      <p class="tally muted" aria-live="polite"></p>
+    </div>
+  </rl-versus>
+  <p class="legend muted">
+    <span><i class="key you"></i>The threat you steer</span>
+    <span><i class="key drop"></i>Where your next shot appears, 34 m ahead of the drone</span>
+    <span><i class="key reach"></i>How far either side a frog can strike</span>
+  </p>
+  {caption && <figcaption class="muted">{caption}</figcaption>}
+</figure>
+
+<style>
+  .versus {
+    margin-block: 2rem 2.5rem;
+  }
+  rl-versus {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem 1.5rem;
+  }
+  @media (min-width: 52rem) {
+    rl-versus {
+      grid-template-columns: minmax(0, 1fr) 14rem;
+      align-items: start;
+    }
+  }
+  .stage {
+    aspect-ratio: 2.8 / 1;
+    width: 100%;
+    border-radius: 6px 6px 0 0;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    background: var(--sky);
+  }
+  @media (max-width: 40rem) {
+    .stage {
+      aspect-ratio: 1.9 / 1;
+    }
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  rl-versus[data-you] .scene {
+    cursor: crosshair;
+    touch-action: none;
+  }
+  .route {
+    height: 2.1rem;
+    border: 1px solid var(--rule);
+    border-top: 0;
+    border-radius: 0 0 6px 6px;
+    background: var(--floor);
+  }
+  .scene:focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: -2px;
+  }
+  .status {
+    margin: 0 0 0.9rem;
+    font-size: 1.25rem;
+    font-weight: 750;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+    min-height: 2.5em;
+  }
+  button {
+    font: inherit;
+    font-weight: 650;
+    border-radius: 6px;
+    cursor: pointer;
+    color: #fff;
+    background: var(--flag);
+    border: 1px solid var(--flag);
+    padding: 0.55rem 1.2rem;
+    margin-bottom: 1rem;
+  }
+  button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  button:focus-visible,
+  select:focus-visible,
+  input:focus-visible,
+  .weapons input:focus-visible + span {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
+  }
+  .weapons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    border: 0;
+    margin: 0 0 1rem;
+    padding: 0;
+  }
+  .weapons[hidden] {
+    display: none;
+  }
+  .weapons legend {
+    font-size: 0.86rem;
+    color: var(--muted);
+    padding: 0;
+    margin-bottom: 0.3rem;
+  }
+  .ammo {
+    font-variant-numeric: tabular-nums;
+  }
+  .weapons label {
+    display: block;
+    cursor: pointer;
+  }
+  .weapons input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .weapons span {
+    display: block;
+    border-radius: 6px;
+  }
+  .weapons label span {
+    font-size: 0.95rem;
+    font-weight: 650;
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    padding: 0.4rem 0.85rem;
+  }
+  .weapons legend span {
+    display: inline;
+  }
+  .weapons input:checked + span {
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+  .controls {
+    display: grid;
+    gap: 0.6rem;
+  }
+  @media (min-width: 30rem) and (max-width: 51.99rem) {
+    .controls {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .controls label {
+    display: grid;
+    gap: 0.2rem;
+    font-size: 0.86rem;
+    color: var(--muted);
+  }
+  .controls label.check {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  select {
+    font: inherit;
+    font-size: 0.92rem;
+    color: var(--ink);
+    background: var(--floor);
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    padding: 0.3rem 0.4rem;
+    cursor: pointer;
+    min-width: 0;
+  }
+  .tally {
+    white-space: pre-line;
+    font-size: 0.86rem;
+    margin: 0.9rem 0 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.1rem;
+    font-size: 0.86rem;
+    margin: 0.6rem 0 0;
+  }
+  .key {
+    display: inline-block;
+    margin-right: 0.35rem;
+    vertical-align: -0.1em;
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+  .key.you {
+    border-radius: 50%;
+    border: 2px solid var(--lava);
+  }
+  .key.drop {
+    border-radius: 50%;
+    border: 1.5px dashed var(--lava);
+  }
+  .key.reach {
+    border-inline: 1.5px dashed var(--leaf);
+    background: color-mix(in srgb, var(--leaf) 12%, transparent);
+  }
+  figcaption {
+    font-size: 0.9rem;
+    margin-top: 0.75rem;
+    max-width: var(--measure);
+  }
+</style>
+
+<script>
+  import { FROG_REACH, OUTCOMES, P_KIND, distance, frogs, pursuers, time } from '../lib/gauntlet-sim.js';
+  import {
+    AHEAD,
+    LAUNCH_Y,
+    SHOTS,
+    duelUpdate,
+    holdFire,
+    launch,
+    moveName,
+    netBrain,
+    newDuel,
+    newPilot,
+    scriptBrain,
+    steer,
+    steerTowards,
+    steered,
+    unpackNet8,
+  } from '../lib/versus-sim.js';
+  import { drawFrog, drawMissile, drawReach, drawScene, drawSmoke, edgeArrow, fitCanvas, follow, readColors } from '../lib/drone-draw.js';
+
+  type P = { x: number; y: number; vx: number; vy: number; on: boolean; kind: number; steer: boolean };
+  type Frog = { x: number; y: number; vx: number; vy: number; on: boolean; perchX: number; perchY: number; phase: string };
+  type Cam = ReturnType<typeof follow>;
+  type Config = {
+    pilots: { src: string; label: string }[];
+    attackers: { src?: string; plan?: number[][]; label: string }[];
+    seed: number;
+  };
+
+  const UPDATE = 0.05;
+  const SMOKE = 16;
+  const [LOW, HIGH] = [LAUNCH_Y[0], LAUNCH_Y[LAUNCH_Y.length - 1]];
+  const fmt = (v: number, d = 1) => v.toFixed(d).replace('-0.0', '0.0');
+  const padOf = (x0: number, x1: number, top: number) => ({ x0, x1, top, cx: (x0 + x1) / 2, half: (x1 - x0) / 2 });
+
+  class RlVersus extends HTMLElement {
+    q = <T extends Element>(sel: string) => this.querySelector(sel) as T;
+    cfg!: Config;
+    scene!: HTMLCanvasElement;
+    route!: HTMLCanvasElement;
+    nets = new Map<string, any>();
+    net: any = null;
+    brain: any = null;
+    seed = 0;
+    d: any = null;
+    p: any = null; // the pilot, flying d
+    prev: any = null;
+    acc = 0;
+    last = 0;
+    clock = 0;
+    cam: Cam | null = null;
+    trail: number[][] = [];
+    smoke: number[][][] = [];
+    colors: any = null;
+    phase: 'ready' | 'fly' | 'over' = 'ready';
+    nextAt = 0;
+    pointer: { px: number; py: number } | null = null; // on the scene, CSS pixels
+    aimY = 6.5; // the keyboard's launch height
+    keys = new Set<string>();
+    tally = new Map<string, { stopped: number; duels: number }>();
+    raf = 0;
+    visible = true;
+
+    connectedCallback() {
+      this.cfg = JSON.parse(this.dataset.config!);
+      this.scene = this.q('.scene');
+      this.route = this.q('.route');
+      this.seed = this.cfg.seed;
+      this.q('.go').addEventListener('click', () => this.go());
+      this.q('.attacker').addEventListener('change', () => this.load());
+      this.q('.pilot').addEventListener('change', () => this.load());
+      this.addEventListener('keydown', (e) => this.key(e, true));
+      this.addEventListener('keyup', (e) => this.key(e, false));
+      this.scene.addEventListener('blur', () => this.keys.clear());
+      const at = (e: PointerEvent) => {
+        const r = this.scene.getBoundingClientRect();
+        this.pointer = { px: e.clientX - r.left, py: e.clientY - r.top };
+      };
+      this.scene.addEventListener('pointermove', at);
+      this.scene.addEventListener('pointerdown', (e) => {
+        at(e);
+        if (!this.isYou()) return;
+        if (this.phase !== 'fly') return this.go();
+        this.shoot();
+      });
+      // a finger lifted, or a mouse off the picture: the threat homes by itself
+      this.scene.addEventListener('pointerup', (e) => e.pointerType !== 'mouse' && (this.pointer = null));
+      this.scene.addEventListener('pointerleave', () => (this.pointer = null));
+      this.scene.addEventListener('pointercancel', () => (this.pointer = null));
+      const recolor = () => (this.colors = null);
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolor);
+      new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      new IntersectionObserver(([e]) => {
+        this.visible = e.isIntersecting;
+        if (this.visible && !this.raf) this.loop();
+      }).observe(this);
+      this.load();
+    }
+
+    val(sel: string) {
+      return this.q<HTMLSelectElement>(sel).value;
+    }
+    isYou() {
+      return this.val('.attacker') === 'you';
+    }
+    weapon() {
+      return Number(this.q<HTMLInputElement>('.weapons input:checked').value);
+    }
+
+    async fetchNet(src: string) {
+      if (!this.nets.has(src)) {
+        const r = await fetch(src);
+        if (!r.ok) throw new Error(String(r.status));
+        this.nets.set(src, unpackNet8(await r.arrayBuffer()));
+      }
+      return this.nets.get(src);
+    }
+
+    async load() {
+      const [who, pilot] = [this.val('.attacker'), this.val('.pilot')];
+      const you = who === 'you';
+      this.toggleAttribute('data-you', you);
+      this.q<HTMLElement>('.weapons').hidden = !you;
+      this.q<HTMLButtonElement>('.go').disabled = true;
+      try {
+        const net = await this.fetchNet(this.cfg.pilots[Number(pilot)].src);
+        const a = you ? null : this.cfg.attackers[Number(who)];
+        const brain = !a ? null : a.plan ? scriptBrain(a.plan) : netBrain(await this.fetchNet(a.src!));
+        if (this.val('.attacker') !== who || this.val('.pilot') !== pilot) return; // changed meanwhile
+        [this.net, this.brain] = [net, brain];
+      } catch {
+        this.status('Could not load the network.');
+        return;
+      }
+      this.reset();
+    }
+
+    status(text: string) {
+      const el = this.q<HTMLElement>('.status');
+      if (el.textContent !== text) el.textContent = text;
+    }
+
+    reset() {
+      this.d = newDuel(this.seed);
+      this.p = newPilot(this.net, this.d, 0.5 + Math.random());
+      this.prev = this.snap();
+      this.acc = 0;
+      this.trail = [[this.d.x, this.d.y]];
+      this.smoke = P_KIND.map(() => []);
+      this.cam = null;
+      this.phase = 'ready';
+      const go = this.q<HTMLButtonElement>('.go');
+      go.disabled = false;
+      go.textContent = 'Start';
+      this.status(this.isYou() ? 'Stop the drone before it lands. You have 3 shots.' : 'Watch the attack.');
+      this.ammo();
+      if (!this.raf) this.loop();
+    }
+
+    /** The main button: start a duel, or the next one. */
+    go() {
+      if (!this.net) return;
+      if (this.phase !== 'ready') {
+        if (!this.q<HTMLInputElement>('.same').checked) this.seed = 60_000 + Math.floor(Math.random() * 2 ** 30);
+        this.reset();
+      }
+      this.phase = 'fly';
+      this.q('.go').textContent = 'New duel';
+      if (this.isYou()) this.scene.focus({ preventScroll: true });
+    }
+
+    snap() {
+      const d = this.d;
+      return { x: d.x, y: d.y, th: d.th, motor: d.motor, ps: pursuers(d) as P[], fs: frogs(d) as Frog[] };
+    }
+
+    key(e: KeyboardEvent, down: boolean) {
+      if (!this.isYou() || e.target !== this.scene) return;
+      const k = e.key.toLowerCase();
+      const map: Record<string, string> = { w: 'up', arrowup: 'up', s: 'down', arrowdown: 'down' };
+      if (k in map) {
+        e.preventDefault();
+        if (down) this.keys.add(map[k]);
+        else this.keys.delete(map[k]);
+      } else if (down && (k === ' ' || k === 'enter')) {
+        e.preventDefault();
+        if (e.repeat) return;
+        if (this.phase === 'fly') this.shoot();
+        else this.go();
+      } else if (down && (k === 'b' || k === 'm')) {
+        this.q<HTMLInputElement>(`.weapons input[value="${k === 'm' ? 1 : 0}"]`).checked = true;
+      }
+    }
+
+    /** The height the next shot sets out at. */
+    height() {
+      const y = this.pointer && this.cam ? this.cam.cy - (this.pointer.py - this.scene.clientHeight / 2) / this.cam.scale : this.aimY;
+      return Math.max(LOW, Math.min(HIGH, y));
+    }
+
+    shoot() {
+      if (launch(this.d, this.weapon(), this.height())) this.ammo();
+    }
+
+    ammo() {
+      this.q('.ammo').textContent = `(${this.d.shots} of ${SHOTS} left)`;
+    }
+
+    /** Your steering, once per update: toward the pointer, or by the arrow keys; else it homes. */
+    steerYours() {
+      const d = this.d;
+      const k = steered(d);
+      if (k < 0) return;
+      if (this.keys.size) {
+        const up = (this.keys.has('up') ? 1 : 0) - (this.keys.has('down') ? 1 : 0);
+        steer(d, up * (Math.cos(d.pPsi[k]) > 0 ? 1 : -1));
+      } else if (this.pointer && this.cam) {
+        const c = this.cam;
+        steerTowards(d, c.cx + (this.pointer.px - this.scene.clientWidth / 2) / c.scale, c.cy - (this.pointer.py - this.scene.clientHeight / 2) / c.scale);
+      } else steer(d, null);
+    }
+
+    loop = () => {
+      this.raf = 0;
+      if (!this.visible) return;
+      const now = performance.now();
+      const dt = Math.min(0.1, (now - (this.last || now)) / 1000);
+      this.last = now;
+      this.clock += dt;
+      this.frame(now, dt);
+      this.raf = requestAnimationFrame(this.loop);
+    };
+
+    frame(now: number, dt: number) {
+      const d = this.d;
+      if (!d) return;
+      if (this.phase === 'fly') {
+        if (this.keys.size && steered(d) < 0) this.aimY = Math.max(LOW, Math.min(HIGH, this.aimY + dt * 8 * ((this.keys.has('up') ? 1 : 0) - (this.keys.has('down') ? 1 : 0))));
+        this.acc += dt * Number(this.val('.speed'));
+        while (this.acc >= UPDATE && d.outcome === 0) {
+          this.acc -= UPDATE;
+          this.prev = this.snap();
+          if (this.isYou()) this.steerYours();
+          const shots = d.shots;
+          duelUpdate(this.p, this.brain);
+          if (d.shots !== shots) this.ammo();
+          this.trail.push([d.x, d.y]);
+          this.smoke.forEach((trail, k) => {
+            if (P_KIND[k] !== 1) return;
+            const m = [d.pX[k], d.pY[k]];
+            const tail = trail.at(-1);
+            if (tail && Math.hypot(m[0] - tail[0], m[1] - tail[1]) > 3) trail.length = 0;
+            if (d.pOn[k]) trail.push(m);
+            if (trail.length > SMOKE || (!d.pOn[k] && trail.length)) trail.shift();
+          });
+        }
+        if (d.outcome !== 0) this.finish();
+        else if (this.isYou()) this.status(this.hint());
+        else this.status(`${this.q<HTMLSelectElement>('.attacker').selectedOptions[0].text}: ${d.shots} of ${SHOTS} shots left.`);
+      } else if (this.phase === 'over' && !this.isYou() && now >= this.nextAt) this.go();
+      this.draw();
+    }
+
+    hint() {
+      const d = this.d;
+      const k = steered(d);
+      if (k >= 0) return `Steer your ${P_KIND[k] ? 'missile' : 'bird'} with the pointer.`;
+      const why = holdFire(d);
+      if (why === 'early') return 'It has only just left. Pick a height.';
+      if (why === 'late') return 'Too near the pad to launch.';
+      if (why === 'shots') return 'No shots left.';
+      return 'Click to launch, at the height you click.';
+    }
+
+    finish() {
+      const d = this.d;
+      this.phase = 'over';
+      this.acc = 0;
+      this.prev = this.snap();
+      this.nextAt = performance.now() + 2600;
+      const outcome = OUTCOMES[d.outcome];
+      const t = fmt(time(d));
+      const how: Record<string, string> = {
+        landed: `It landed in ${t} s.`,
+        crashed: 'It crashed.',
+        water: 'It went into the water.',
+        lost: d.y > d.ph.ceiling ? 'It flew above the ceiling.' : 'It flew off the course.',
+        timeout: `It ran out of time, ${fmt(distance(d))} m from the pad.`,
+        bird: 'A bird got it.',
+        missile: 'A missile got it.',
+        frog: 'A frog got it.',
+      };
+      const won = outcome !== 'landed';
+      const you = this.isYou();
+      this.status(`${how[outcome]} ${won ? (you ? 'You win.' : 'The attacker wins.') : 'The pilot wins.'}`);
+      const name = you ? 'You' : this.q<HTMLSelectElement>('.attacker').selectedOptions[0].text;
+      const key = `${name} v. ${this.q<HTMLSelectElement>('.pilot').selectedOptions[0].text}`;
+      const row = this.tally.get(key) ?? { stopped: 0, duels: 0 };
+      row.duels++;
+      if (won) row.stopped++;
+      this.tally.set(key, row);
+      this.q('.tally').textContent = [...this.tally].map(([k, r]) => `${k}: stopped ${r.stopped} of ${r.duels}`).join('\n');
+    }
+
+    draw() {
+      const d = this.d;
+      this.colors ??= readColors(this);
+      const c = this.colors;
+      const a = this.phase === 'fly' ? Math.min(1, this.acc / UPDATE) : 1;
+      const o = this.prev;
+      const lerp = (u: number, v: number) => u + (v - u) * a;
+      const s = { x: lerp(o.x, d.x), y: lerp(o.y, d.y), th: lerp(o.th, d.th), motor: lerp(o.motor, d.motor) };
+      const ease = <T extends { x: number; y: number; on: boolean }>(now: T, was: T) =>
+        was.on === now.on && Math.abs(now.x - was.x) + Math.abs(now.y - was.y) < 3 ? { ...now, x: lerp(was.x, now.x), y: lerp(was.y, now.y) } : now;
+      const ps = (pursuers(d) as P[]).map((h, i) => ease(h, o.ps[i]));
+      const fs = (frogs(d) as Frog[]).map((f, i) => ({ ...ease(f, o.fs[i]), perchY: lerp(o.fs[i].perchY, f.perchY) }));
+      const size = fitCanvas(this.scene);
+      const co = d.course;
+      const span = 48; // the drone at the back of the view, the launch point 34 m ahead at the front
+      const cam = (this.cam = follow(size.w, size.h, s, this.cam, { span, x0: -1e3, x1: 1e3, lead: co.dir * span * 0.32 }));
+      const course = { start: padOf(co.start[0], co.start[1], co.start[2]), target: padOf(co.target[0], co.target[1], co.target[2]) };
+      const wind = co.wind + co.gust * Math.sin((2 * Math.PI * time(d)) / co.period + co.phase);
+      const ctx = this.scene.getContext('2d')!;
+      const mine = steered(d);
+      drawScene(ctx, size, cam, course, s, c, {
+        trail: [...this.trail, [s.x, s.y]],
+        wind,
+        t: this.clock,
+        follow: true,
+        outcome: d.outcome ? OUTCOMES[d.outcome] : null,
+        birds: ps.filter((h) => h.on && h.kind === 0).map((h) => [h.x, h.y, h.vx]),
+        under: (ctx: CanvasRenderingContext2D, cam: Cam) => {
+          for (const f of fs) if (f.on) drawReach(ctx, cam, f.perchX, FROG_REACH, d.ph.ceiling - 0.5, [course.start, course.target], size, c);
+        },
+      });
+      for (const f of fs) if (f.on) drawFrog(ctx, cam, f, c);
+      this.smoke.forEach((trail, k) => {
+        if (trail.length) drawSmoke(ctx, cam, ps[k].on ? [...trail, [ps[k].x, ps[k].y]] : trail, SMOKE, c);
+      });
+      ps.forEach((h, k) => {
+        if (!h.on) return;
+        const x = cam.X(h.x);
+        const y = cam.Y(h.y);
+        if (x < 0 || x > size.w || y < 0 || y > size.h) return edgeArrow(ctx, size, x, y, h.kind === 1 ? c.lava : c.ink);
+        if (h.kind === 1) drawMissile(ctx, cam, h, c, this.clock);
+        if (k === mine) this.ring(ctx, x, y, false);
+      });
+      if (this.isYou() && this.phase !== 'over') this.aim(ctx, cam, s.x, mine >= 0 ? ps[mine] : null, size);
+      if (this.phase === 'fly') this.thought(ctx, cam, s, size);
+      this.drawRoute(s.x, ps);
+    }
+
+    ring(ctx: CanvasRenderingContext2D, x: number, y: number, dashed: boolean) {
+      ctx.save();
+      ctx.strokeStyle = this.colors.lava;
+      ctx.lineWidth = dashed ? 1.5 : 2;
+      if (dashed) ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.arc(x, y, 15, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /** Your aim: a line from the threat you steer to the pointer, and where the next one starts. */
+    aim(ctx: CanvasRenderingContext2D, cam: Cam, x: number, h: P | null, size: { w: number }) {
+      const c = this.colors;
+      ctx.save();
+      if (h && this.pointer) {
+        ctx.strokeStyle = c.lava;
+        ctx.globalAlpha = 0.5;
+        ctx.setLineDash([2, 5]);
+        ctx.beginPath();
+        ctx.moveTo(cam.X(h.x), cam.Y(h.y));
+        ctx.lineTo(this.pointer.px, this.pointer.py);
+        ctx.stroke();
+      }
+      ctx.restore();
+      const why = holdFire(this.d);
+      if (why === 'shots' || why === 'late' || why === 'over') return;
+      const gx = Math.max(17, Math.min(size.w - 17, cam.X(x + this.d.course.dir * AHEAD)));
+      const gy = cam.Y(this.height());
+      ctx.save();
+      ctx.globalAlpha = why ? 0.35 : 1;
+      this.ring(ctx, gx, gy, true);
+      ctx.fillStyle = c.lava;
+      ctx.font = '700 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(this.weapon() ? 'M' : 'B', gx, gy + 0.5);
+      ctx.restore();
+    }
+
+    /** The move the pilot is making, above the drone. */
+    thought(ctx: CanvasRenderingContext2D, cam: Cam, s: { x: number; y: number }, size: { w: number }) {
+      const c = this.colors;
+      const text = moveName(this.p.move);
+      ctx.save();
+      ctx.font = '600 11.5px system-ui, sans-serif';
+      const w = ctx.measureText(text).width + 14;
+      const x = Math.max(4 + w / 2, Math.min(size.w - 4 - w / 2, cam.X(s.x)));
+      const y = Math.max(16, cam.Y(s.y) - 30);
+      ctx.fillStyle = c.paper;
+      ctx.globalAlpha = 0.9;
+      ctx.beginPath();
+      ctx.roundRect(x - w / 2, y - 10, w, 20, 10);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = c.ink;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, x, y + 0.5);
+      ctx.restore();
+    }
+
+    /** The whole route on a strip: the pillars, the frogs, the drone and the threats; shaded, where
+     * no shot can be launched (the drone within 8 m of the start or 12 m of the pad). */
+    drawRoute(x: number, ps: P[]) {
+      const c = this.colors;
+      const d = this.d;
+      const co = d.course;
+      const { w, h, dpr } = fitCanvas(this.route);
+      const ctx = this.route.getContext('2d')!;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      const inset = 10;
+      const X = (v: number) => inset + ((Math.max(co.world[0], Math.min(co.world[1], v)) - co.world[0]) / (co.world[1] - co.world[0])) * (w - 2 * inset);
+      const mid = Math.round(h * 0.6) + 0.5;
+      const sx = (co.start[0] + co.start[1]) / 2;
+      const tx = (co.target[0] + co.target[1]) / 2;
+      ctx.fillStyle = c.muted;
+      ctx.globalAlpha = 0.14;
+      for (const [u, v] of [[sx, sx + co.dir * 8], [tx - co.dir * 12, tx]]) ctx.fillRect(Math.min(X(u), X(v)), 3, Math.abs(X(v) - X(u)), h - 6);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = c.rule;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(inset, mid);
+      ctx.lineTo(w - inset, mid);
+      ctx.stroke();
+      ctx.fillStyle = c.stone;
+      ctx.fillRect(X(co.start[0]), mid - 5, Math.max(3, X(co.start[1]) - X(co.start[0])), 8);
+      ctx.fillStyle = c.flag;
+      ctx.fillRect(X(co.target[0]), mid - 5, Math.max(3, X(co.target[1]) - X(co.target[0])), 8);
+      const dot = (px: number, color: string, y: number) => {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(X(px), y, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      d.frogP.forEach((f: number[], k: number) => d.frogOn[k] && dot(f[0], c.leaf, mid - (k === 1 ? 12 : 9)));
+      for (const q of ps) if (q.on) dot(q.x, q.kind ? c.lava : c.ink, mid);
+      ctx.fillStyle = c.ink;
+      ctx.beginPath();
+      ctx.moveTo(X(x), mid + 1);
+      ctx.lineTo(X(x) - 5, mid + 9);
+      ctx.lineTo(X(x) + 5, mid + 9);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  customElements.define('rl-versus', RlVersus);
+</script>

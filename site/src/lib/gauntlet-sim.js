@@ -348,6 +348,14 @@ function aim(d, x, y, speed) {
   return Math.atan2(ry, rx);
 }
 
+/** Post 18: an attacker's threat (kind 0 a bird, 1 a missile) set off by hand; its slot. */
+export function launchThreat(d, kind, x, y, psi, speed, end) {
+  const slot = slotOf(d, kind);
+  spawn(d, slot, x, y, psi, speed, true, true, end, kind ? MISSILE1 : BIRD1);
+  return slot;
+}
+export { aim as aimAt };
+
 function bird(d, ang, dist, speed, behind, enc, t) {
   const [x, y] = from(d, ang, dist, behind);
   const slot = slotOf(d, 0);
@@ -446,7 +454,10 @@ function pursuersMove(d) {
     steer = steer && !commit;
     const gain = isBird ? BIRD_N : MISSILE_N;
     const turn = isBird ? BIRD_TURN : MISSILE_TURN;
-    psi = psi + (steer ? clip(gain * ldot, -turn, turn) * dt : 0.0);
+    // post 18: a threat told how hard to turn (a share of its limit) does that instead of homing
+    const told = d.pCmd?.[k] ?? null;
+    const rate = told === null ? clip(gain * ldot, -turn, turn) : told * turn;
+    psi = psi + (steer ? rate * dt : 0.0);
     const px = d.pX[k] + sp * Math.cos(psi) * dt;
     const py = d.pY[k] + sp * Math.sin(psi) * dt;
     d.pSteer[k] = steer;
