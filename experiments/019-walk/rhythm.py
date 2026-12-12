@@ -4,7 +4,9 @@ Both legs follow the same beat, half a cycle apart: the hip swings like a pendul
 once a stride. Two extra numbers let the hips lean against the body's tilt, and one lets the feet
 reach further when it goes faster than asked. Same motors, same 30 orders a second as the network.
 
-uv run experiments/019-walk/rhythm.py
+uv run experiments/019-walk/rhythm.py --near nets/rhythm-first.json
+
+rhythm-first.json came from a search that wasn't charged for effort; nets/rhythm.json is the result.
 """
 
 from __future__ import annotations
@@ -45,7 +47,8 @@ def orders(h: we.Herd, p: np.ndarray, t: np.ndarray, ask: np.ndarray) -> np.ndar
     return out
 
 
-def trial(p: np.ndarray, ask: np.ndarray, seed: int, body: we.Body = we.PLAIN, secs: float = 10.0):
+def trial(p: np.ndarray, ask: np.ndarray, seed: int, body: we.Body = we.PLAIN, secs: float = 10.0,
+          price: float = we.Task().effort):  # fmt: skip
     """Each row of p walks once: seconds upright, metres covered, pay a second, energy."""
     n = len(p)
     v = we.WalkVec(n, seed, k=body.legs)
@@ -65,7 +68,7 @@ def trial(p: np.ndarray, ask: np.ndarray, seed: int, body: we.Body = we.PLAIN, s
         up += live / 30
         # the networks' own pay (walk_env.Task), so that effort counts for the rhythm too
         good = (ask - np.abs(gone * 30 - ask)) / 30
-        pay += np.where(live, good - task.effort * (h.energy - e0) / weight, -task.fall * was)
+        pay += np.where(live, good - price * (h.energy - e0) / weight, -task.fall * was)
         dist, used = np.where(live, h.x, dist), np.where(live, h.energy, used)
         if not live.any():
             break
@@ -73,27 +76,33 @@ def trial(p: np.ndarray, ask: np.ndarray, seed: int, body: we.Body = we.PLAIN, s
 
 
 def _job(a):
-    p, ask, seed = a
+    p, ask, seed, price = a
     m = 4  # each candidate starts four times
-    return trial(np.repeat(p, m, 0), np.full(len(p) * m, ask), seed)[2].reshape(-1, m).mean(1)
+    pay = trial(np.repeat(p, m, 0), np.full(len(p) * m, ask), seed, price=price)[2]
+    return pay.reshape(-1, m).mean(1)
 
 
-def search(ask: float, pool, rounds: int, n: int, seed: int, best=None) -> tuple:
-    """Keep the best twentieth, draw around them, repeat. `best`: a rhythm to start near, too."""
+def search(ask: float, pool, rounds: int, n: int, seed: int, near=()) -> tuple:
+    """Keep the best twentieth, draw around them, repeat. `near`: rhythms to start near, too.
+    Effort is free at first and reaches its full price two thirds of the way. Charged in full from
+    the start, rhythms cost more than they earn, and the search settles on standing still."""
     r = np.random.default_rng(seed)
     p = r.uniform(LO, HI, (n * 4, len(LO)))
-    if best is not None:
-        p[: n // 2] = np.clip(r.normal(best, 0.1 * (HI - LO), (n // 2, len(LO))), LO, HI)
+    for k, q in enumerate(near):
+        at = slice(k * n, (k + 1) * n)
+        p[at] = np.clip(r.normal(q, 0.1 * (HI - LO), (n, len(LO))), LO, HI)
     for k in range(rounds):
-        parts = np.array_split(p, 8)
-        s = np.concatenate(pool.map(_job, [(q, ask, 1000 * k + i) for i, q in enumerate(parts)]))
+        parts, price = np.array_split(p, 8), min(1.0, 1.5 * k / (rounds - 1))
+        s = np.concatenate(
+            pool.map(_job, [(q, ask, 1000 * k + i, price) for i, q in enumerate(parts)])
+        )
         top = p[np.argsort(-s)[: max(n // 20, 10)]]
         print(f"  ask {ask}: round {k} pay {s.max():.2f}/s, top twentieth "
               f"{np.sort(s)[-len(top):].mean():.2f}", flush=True)  # fmt: skip
         wide = top.std(0) * 1.2 + 0.01 * (HI - LO)
         p = np.clip(r.normal(top[r.integers(0, len(top), n)], wide * 0.7), LO, HI)
         p = np.concatenate([top, p])
-    s = np.concatenate(pool.map(_job, [(q, ask, 99_000 + i) for i, q in
+    s = np.concatenate(pool.map(_job, [(q, ask, 99_000 + i, 1.0) for i, q in
                                        enumerate(np.array_split(top, 8))]))  # fmt: skip
     return top[s.argmax()], float(s.max())
 
@@ -101,13 +110,16 @@ def search(ask: float, pool, rounds: int, n: int, seed: int, best=None) -> tuple
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--asks", type=float, nargs="+", default=[0.5, 1.0, 1.5, 2.0, 2.5, 3.0])
-    ap.add_argument("--rounds", type=int, default=12)
+    ap.add_argument("--rounds", type=int, default=14)
     ap.add_argument("--n", type=int, default=2400)
+    ap.add_argument("--near", default=None, help="an earlier rhythm.json to start near")
     args = ap.parse_args()
+    early = json.loads((HERE / args.near).read_text()) if args.near else {}
     out, t0, p = {}, time.time(), None
     with get_context("spawn").Pool(8) as pool:
         for ask in args.asks:
-            p, _ = search(ask, pool, args.rounds, args.n, 0, p)
+            near = [q for q in (p, early.get(str(ask), {}).get("p")) if q is not None]
+            p, _ = search(ask, pool, args.rounds, args.n, 0, near)
             up, dist, pay, used = trial(np.repeat(p[None], 1000, 0), np.full(1000, ask), 777)
             ok = up > 9.9
             walked = ok.any()

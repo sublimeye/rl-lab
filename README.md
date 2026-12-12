@@ -24,6 +24,7 @@ Small reinforcement-learning experiments, trained on a laptop and replayed in th
 | [016 All 200, fairly](https://sublimeye.github.io/rl-lab/posts/016-flawless/) | A planner that knows only what a pilot could lands all 200 (and 200 new courses) with a 45° drone; a network copying it lands 1-6 alone, 400 of 400 as a shortlist for a short search; the planner and the training ported to a rented GPU |
 | [017 Flying solo](https://sublimeye.github.io/rl-lab/posts/017-solo/) | Three looks before training, each finding a different fault: post 16's copy had memorised its flights; practice (PPO over the moves) was paid to hurry; and a pilot deciding 20 times a second can't commit. Fitted to "any safe move", paid only to land and deciding every 0.2 s, the network alone lands 194 of 200 test courses and 190 of 200 fresh ones (193 of 200 with no frog on the pad) after 110 minutes of practice on a laptop |
 | [018 You versus the pilot](https://sublimeye.github.io/rl-lab/posts/018-versus/) | You launch and steer the birds and missiles against post 17's pilot, live in the browser; a trained attacker finds its blind spot in 5 minutes (aim wide, turn in late) and stops 99% of flights; three rounds of practice cure the pilot of every attacker it met, and fresh ones still beat it |
+| [019 Learn to walk](https://sublimeye.github.io/rl-lab/posts/019-walk/) | A creature with motors in its hips and knees learns to walk, live in the browser with sliders for its body; paid for distance it sprints at 9 m/s, charged for effort it walks when slow and runs when fast (from 1.2 m/s, not the 2 I predicted); a network that practised on one body fails with legs 10 cm longer, one that practised on many manages 98% of new ones on 2, 3 or 4 legs |
 
 ## Layout
 
@@ -113,10 +114,18 @@ experiments/018-versus/
   watch.py, pointer.mjs   what an attacker does, and with parts taken away; a pretend player at the browser's game
   final.py, export.py     the final duels and site data; 8-bit networks and the parity fixture
   nets/                   the hardened pilot, its value network, and the two attackers on the site
+experiments/019-walk/
+  walk_env.py             a side-view creature on 2 to 4 jointed legs, many at once: limbs solved leg by leg, ground and joint stops as implicit springs; the pay and the practice
+  gait.py                 walks a brain and names its gait from the footfalls (walk, run, skip, gallop, hop, trot)
+  train.py, walk_net.py   PPO (8 processes x 1024 creatures); the network as numpy; runs.sh trains the post's networks
+  rhythm.py               the thing to beat: a walk written by hand, ten numbers tuned by a search
+  evaluate.py, publish.py bodies one slider at a time, where walking turns into running, the rhythm; site data and the post's numbers
+  export.py, draw.py      networks for the site and the parity fixture; pictures of strides (matplotlib)
+  nets/                   the networks on the site
 docs/notes/               thoughts, ideas, gaps, and a plan + progress log per experiment
 site/                     Astro blog, deployed to GitHub Pages
   src/content/posts/      one .mdx post per experiment
-  src/components/         Replay (canvas player), OutcomeChart, EvalChart, StartMaps, TagGame, MapGallery, SeekGame, SeekFrames, ConeGame, FloodGame, FloodReplay, FloodChart, BeaverGame, BeaverChart, DroneGame, DroneChart, StickTrace, Drone2Game, DodgeGame, FrogGame, GauntletGame, VersusGame
+  src/components/         Replay (canvas player), OutcomeChart, EvalChart, StartMaps, TagGame, MapGallery, SeekGame, SeekFrames, ConeGame, FloodGame, FloodReplay, FloodChart, BeaverGame, BeaverChart, DroneGame, DroneChart, StickTrace, Drone2Game, DodgeGame, FrogGame, GauntletGame, VersusGame, WalkGame, WalkChart
   src/lib/tag-sim.js      browser port of experiments/003-tag/tag_env.py, maps.py + the policy network
   src/lib/tag-sight.js    browser port of experiments/003-tag/sight.py (006)
   src/lib/tag-cone.js     browser port of experiments/003-tag/cone.py (007)
@@ -128,6 +137,7 @@ site/                     Astro blog, deployed to GitHub Pages
   src/lib/frog-sim.js     browser port of experiments/013-frogs/frog_env.py (+ frogs, memory and the countdown head)
   src/lib/gauntlet-sim.js browser port of experiments/014-gauntlet/gauntlet_env.py (one drone, its pursuers, frogs and the pilot)
   src/lib/versus-sim.js   browser port of post 17's pilot (moves, controller, frog memory, network) and experiments/018-versus/versus_env.py
+  src/lib/walk-sim.js     browser port of experiments/019-walk/walk_env.py (one creature), its network and its gait names; walk-draw.js draws it
   test/                   node tests: the JS port must match trajectories and maps exported from Python
   public/data/            exported replays (committed, small JSON)
 ```

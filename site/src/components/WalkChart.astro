@@ -25,7 +25,7 @@ interface Props {
   top?: number;
   caption?: string;
 }
-const { src, chart, title, groups, axis, measure, unit = '', digits = 1, band, bandLabel = 'practised on', top = 1, caption } = Astro.props;
+const { src, chart, title, groups, axis, measure, unit = '', digits = 1, band, bandLabel = 'The range practised on', top = 1, caption } = Astro.props;
 const file = path.join(process.cwd(), 'public/data', src);
 const data = JSON.parse(fs.readFileSync(file, 'utf8')).charts[chart] as { x: number[]; series: Record<string, number[][]> };
 const CLS = ['s1', 's2', 's3'];
@@ -51,21 +51,22 @@ for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1
 ends[ends.length - 1].y = Math.min(ends[ends.length - 1].y, 98);
 for (let i = ends.length - 2; i >= 0; i--) ends[i].y = Math.min(ends[i].y, ends[i + 1].y - 9);
 const tips = xs.map((x, i) => ({ x: px(x), head: num(x), rows: series.map((s) => ({ cls: s.cls, y: py(s.mean[i]), label: s.label, v: pct(s.mean[i]) })) }));
-const runs = series[0].runs.length;
+const runs = Math.max(...series.map((s) => s.runs.length));
+const uneven = series.some((s) => s.runs.length !== runs);
 ---
 
 <figure class="walkchart wide">
   <p class="title">{title}</p>
   <p class="legend">
     {series.map((s) => <span><i class={`sw ${s.cls}`}></i>{s.label}</span>)}
-    {band && <span><i class="sw band"></i>The range it {bandLabel}</span>}
+    {band && <span><i class="sw band"></i>{bandLabel}</span>}
   </p>
   <div class="plot" data-tips={JSON.stringify(tips)}>
     <div class="y-axis" aria-hidden="true">{yTicks.map((t) => <span style={`top:${py(t)}%`}>{pct(t)}</span>)}</div>
     <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`${title}. The table below has the values.`}>
       {band && <rect class="bandfill" x={(px(band[0]) / 100) * W} width={((px(band[1]) - px(band[0])) / 100) * W} y="0" height={H} />}
       {yTicks.map((t) => <line class="grid" x1="0" x2={W} y1={(py(t) / 100) * H} y2={(py(t) / 100) * H} vector-effect="non-scaling-stroke" />)}
-      {runs > 1 && series.map((s) => s.runs.map((r) => <path class={`run ${s.cls}`} d={line(r)} vector-effect="non-scaling-stroke" />))}
+      {series.filter((s) => s.runs.length > 1).map((s) => s.runs.map((r) => <path class={`run ${s.cls}`} d={line(r)} vector-effect="non-scaling-stroke" />))}
       {series.map((s) => <path class={`avg ${s.cls}`} d={line(s.mean)} vector-effect="non-scaling-stroke" />)}
     </svg>
     <div class="ends" aria-hidden="true">{ends.map((e) => <span style={`top:${e.y}%`}>{e.name}</span>)}</div>
@@ -85,7 +86,7 @@ const runs = series[0].runs.length;
         {xs.map((x, i) => <tr><td>{num(x)}</td>{series.map((s) => <td>{pct(s.mean[i])}</td>)}</tr>)}
       </tbody>
     </table>
-    <p class="muted">{measure}{runs > 1 ? `, mean of ${runs} training runs` : ''}.</p>
+    <p class="muted">{measure}{runs > 1 ? `, mean of ${uneven ? 'the' : runs} training runs` : ''}.</p>
   </details>
 </figure>
 

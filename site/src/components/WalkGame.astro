@@ -7,8 +7,9 @@
 import { url } from '../lib';
 
 interface Props {
-  /** Networks to choose from: a file under public/data and a label. */
-  brains: { src: string; label: string }[];
+  /** Networks to choose from: a file under public/data, a label, and whether it only ever
+   * practised on the plain body (then any other build is outside what it knows). */
+  brains: { src: string; label: string; plain?: boolean }[];
   /** The build and speed it starts with. */
   legs?: number;
   leg?: number;
@@ -18,7 +19,7 @@ interface Props {
   caption?: string;
 }
 const { brains, legs = 2, leg = 0.8, head = 2, short = 1, ask = 1, caption } = Astro.props;
-const config = { brains: brains.map((b) => url(`data/${b.src}`)) };
+const config = { brains: brains.map((b) => url(`data/${b.src}`)), plain: brains.map((b) => !!b.plain) };
 const uid = `w${brains[0].src.replace(/\W/g, '')}${legs}${Math.round(ask * 10)}`;
 ---
 
@@ -285,10 +286,12 @@ const uid = `w${brains[0].src.replace(/\W/g, '')}${legs}${Math.round(ask * 10)}`
   };
   // the builds the many-bodies network practised on (train.py)
   const KNOWN = { leg: [0.6, 1.0], head: [1, 5], short: [0.75, 1] };
+  const PLAIN = { leg: [0.8, 0.8], head: [2, 2], short: [1, 1] };
 
   class RlWalk extends HTMLElement {
     q = <T extends Element>(sel: string) => this.querySelector(sel) as T;
     brains: string[] = [];
+    plain: boolean[] = [];
     nets = new Map<string, any>();
     net: any = null;
     c: any = null;
@@ -307,7 +310,7 @@ const uid = `w${brains[0].src.replace(/\W/g, '')}${legs}${Math.round(ask * 10)}`
     saidAt = 0;
 
     connectedCallback() {
-      this.brains = JSON.parse(this.dataset.config!).brains;
+      ({ brains: this.brains, plain: this.plain } = JSON.parse(this.dataset.config!));
       this.q('.go').addEventListener('click', () => this.toggle());
       this.q('.shove').addEventListener('click', () => {
         if (this.c && !this.c.fallen) this.c.vx += 1;
@@ -351,7 +354,11 @@ const uid = `w${brains[0].src.replace(/\W/g, '')}${legs}${Math.round(ask * 10)}`
       this.q('.v-leg').textContent = `${b.leg.toFixed(2)} m`;
       this.q('.v-head').textContent = `${b.head.toFixed(1)} kg`;
       this.q('.v-short').textContent = b.short === 1 ? 'no' : `${Math.round(b.short * 100)}%`;
-      const out = (['leg', 'head', 'short'] as const).some((k) => b[k] < KNOWN[k][0] - 1e-9 || b[k] > KNOWN[k][1] + 1e-9);
+      const plain = this.plain[Number(this.q<HTMLSelectElement>('.brain').value)];
+      const known = plain ? PLAIN : KNOWN;
+      const out =
+        (plain && b.legs !== 2) ||
+        (['leg', 'head', 'short'] as const).some((k) => b[k] < known[k][0] - 1e-9 || b[k] > known[k][1] + 1e-9);
       this.q<HTMLElement>('.outside').hidden = !out;
       this.q('.rows').textContent = `Feet on the ground, last ${SPAN} s. Rows: ${Array.from({ length: b.legs }, (_, j) => legName(j, b.legs)).join(' / ')}.`;
     }

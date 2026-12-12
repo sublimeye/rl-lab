@@ -1,0 +1,281 @@
+---
+title: "Learn to walk"
+number: 19
+date: 2026-12-12
+summary: "A creature with legs, motors and no idea how to walk. Paid for distance, it sprints at 9 m/s. Charged for its effort, it walks when slow and runs when fast. Then one network learned to do it on two, three or four legs. Change its body and watch."
+---
+
+import WalkGame from '../../components/WalkGame.astro';
+import WalkChart from '../../components/WalkChart.astro';
+
+After nine posts of drones, something with legs. This creature has a motor in each hip and knee, and
+a small network that tells them what to do 30 times a second. Nobody shows it a step. After 30
+minutes of practice on my laptop, one network walks creatures on two, three or four legs, long or
+short, with a light or a heavy head.
+
+<WalkGame
+  brains={[
+    { src: '019-walk/many.bin', label: 'Many bodies, first' },
+    { src: '019-walk/many2.bin', label: 'Many bodies, second' },
+    { src: '019-walk/many3.bin', label: 'Many bodies, third' },
+    { src: '019-walk/plain.bin', label: 'Two-legged body only', plain: true },
+  ]}
+  legs={4}
+  ask={2.5}
+  caption="Build a creature and pick its speed. The strip shows which feet are on the ground. The three many-bodies networks had the same practice from different random starts. Physics and network run live in your browser."
+/>
+
+**Try this:**
+
+- Four legs at 2.5 m/s. The first network gallops: both back feet, then both front feet. Now pick the
+  second. It runs on three legs and keeps one front foot off the ground.
+- Two legs, and drag the speed up from 0.5. Slowly, there is always a foot on the ground. Faster, gaps appear
+  in the strip: that's running.
+- Pick "two-legged body only", two legs, 1 m/s. It walks. Now make its legs 10 cm longer.
+
+## You get what you pay for
+
+At first I paid it only for distance. It sprinted flat out at 9.3 m/s, whatever speed I asked for.
+
+Then I paid it a point for every metre up to the speed asked for, and took one away for every metre
+beyond. It kept to the speed, but it skipped and galloped even at a stroll. Moving was free, so why not?
+
+Walking only appeared once effort had a price: one point for the energy that would lift the creature
+by a metre. At 1 m/s it now spends 0.12 of that per metre. With effort free, it spent 0.82.
+
+<WalkGame
+  brains={[
+    { src: '019-walk/distance.bin', label: 'Paid for distance', plain: true },
+    { src: '019-walk/free.bin', label: 'Paid for speed, effort free', plain: true },
+    { src: '019-walk/plain.bin', label: 'Paid for speed, charged for effort', plain: true },
+  ]}
+  ask={1}
+  caption="Three networks, one body, the same 1 m/s asked for. Only the pay differs (and the last one practised for 15 minutes instead of 5)."
+/>
+
+The price wasn't enough by itself. My first charged walkers kept the same leg in front at every step, and
+dragged their feet when slow. The pay wasn't the problem. I had always *started* them with that leg in front, and
+they never found out it could be otherwise. Starting on either leg, half the time already moving, fixed it:
+the legs passed each other, and the effort at 1 m/s fell from 0.31 to 0.12.
+
+I also wrote a walk by hand, a beat with ten numbers, and let a search tune it on the same pay. It walks at 1 m/s too, but
+spends 0.56 per metre, and it never gets past 1.6 m/s.
+
+## When a walk becomes a run
+
+<WalkChart
+  src="019-walk/eval.json"
+  chart="price"
+  title="Time with no foot on the ground"
+  groups={[
+    { key: 'priced', label: 'Charged for effort', short: 'Charged' },
+    { key: 'free', label: 'Effort free', short: 'Free' },
+  ]}
+  axis="Speed asked for (m/s)"
+  measure="Share of the time with no foot on the ground"
+  top={0.6}
+  caption="The plain two-legged body, 40 starts at each speed. Charged: three training runs (thin lines) and their mean. Effort free: one run."
+/>
+
+All three charged networks walk up to about 1.2 m/s, then leave the ground. From 1.4 to 1.9 m/s they mix skips,
+hops, gallops and runs. From 2 m/s up they run, left, right, left, with a rare skip.
+
+Nobody told them to change gait. But I had guessed *where* they would, and I was wrong. People, and
+many animals, stop walking near the same point: when speed² is about half of gravity times leg
+length. For these legs that's 2 m/s. My creatures switch at 1.2. I don't know why.
+
+With more legs it keeps walking to higher speeds, in all three networks that practised on many bodies:
+
+| Legs | Leaves the ground from |
+|---|---|
+| Two | 0.9 to 1.1 m/s |
+| Three | 1.2 to 1.6 m/s |
+| Four | 1.5 to 1.9 m/s |
+
+## Change the body
+
+<WalkChart
+  src="019-walk/eval.json"
+  chart="legs"
+  title="Speeds managed, by leg length"
+  groups={[
+    { key: 'plain', label: 'Practised on one body', short: 'One body' },
+    { key: 'many', label: 'Practised on many', short: 'Many' },
+  ]}
+  axis="Leg length (m)"
+  measure="Share of speeds and starts managed"
+  band={[0.6, 1.0]}
+  bandLabel="The range the many-bodies networks practised on"
+  caption="Two legs, six speeds from 0.5 to 3 m/s, 40 starts each. Managed: up for 10 seconds, and within 15% of the speed asked for. Thin lines: three training runs each."
+/>
+
+A network that only ever knew one body is perfect on it, and nearly useless on the next. With legs
+10 cm longer it manages 6% of the test. With one leg a tenth shorter, 24%.
+
+The networks that practised on many bodies managed 98% of 18,000 creatures they had never met, and
+99.8% stayed on their feet. They cope a bit beyond their practice too, then fail: on two
+1.4 m legs they manage 1%.
+
+Being flexible has a price. On the plain body at 1 m/s they spend 1.5 to 2 times the specialists' effort, and asked for
+3 m/s, two of the three only reach 2.5.
+
+From 1.5 m/s up they also **limp**, even on two equal legs: in all three networks the same leg spends less time on the
+ground. I think that's my doing. When a creature in practice had a short leg, it was always that one. The specialists never
+met a short leg, and they use both almost equally.
+
+## What I take from it
+
+- **Look at the starts, not only the pay.** A habit I had blamed on the pay was in how every episode began.
+- **Practice leaves marks.** Always shorten the same leg, and it learns to spare that leg, needed or not.
+- **Train three before you tell a story.** One of my three four-legged runners gallops. If I'd trained only that one, this
+  post would say that four legs learn to gallop.
+
+<details class="more">
+<summary>About 6 more minutes, if you're interested: the rules, every number, and what I got wrong</summary>
+
+### The creature
+
+- A 10 kg body with a 1.6 kg tail and a 2 kg head, on legs of 2.5 kg and 0.8 m each: 18.6 kg on two legs. A thigh, a shin, a
+  round foot, no ankle.
+- Each hip and knee has a motor of at most 80 N m, the same on every body. The network sets the angle each one aims for.
+- It sees its height, tilt and speed, its joints, which feet touch the ground, its own build, and the speed asked
+  for. It gets no clock, so any rhythm is its own.
+- It has fallen when its head or tail touches the ground. Knees may.
+
+### Is the physics honest?
+
+A walking creature finds every hole in a simulator, so I checked it before training:
+
+- Its accelerations match a general textbook solver.
+- Energy and momentum hold in the air, and a limp creature collapses and comes to rest.
+- The feet carry exactly its weight.
+- The sprinters and walkers get all their energy from the motors, and half the time step gives the same distance.
+
+My first version of friction failed this: a sliding foot could gain energy from nothing. The browser runs its own copy of the
+physics. It matches Python on recorded walks and names the gaits the same way.
+
+### Naming a gait
+
+A foot is down when it carries at least 5% of the weight. On two legs:
+
+- **Walk:** never in the air for more than 3% of the time.
+- **Run:** in the air, and the feet land left, right, left, evenly spaced.
+- **Gallop:** the same, but unevenly spaced. **Hop:** they land together.
+- **Skip:** each foot lands twice in a row: left, left, right, right.
+
+### Every network on the plain body
+
+Final flights, from starts used for nothing else, flown once: 40 at each speed. Each cell: the speed it
+held, its effort, and its usual gait.
+
+| Asked for | One body (three networks) | Many bodies (three networks) |
+|---|---|---|
+| 0.5 m/s | 0.47 to 0.52, effort 0.08 to 0.09, walk | 0.48 to 0.51, effort 0.20 to 0.23, walk |
+| 1 m/s | 0.90 to 0.93, effort 0.11 to 0.13, walk | 0.95 to 0.99, effort 0.18 to 0.25, one walks, two run |
+| 1.5 m/s | 1.46 to 1.51, effort 0.21 to 0.25, two skip, one runs | 1.39 to 1.48, effort 0.24 to 0.27, run |
+| 2 m/s | 1.97 to 2.05, effort 0.22 to 0.25, run | 1.80 to 1.89, effort 0.26 to 0.29, run |
+| 2.5 m/s | 2.44 to 2.54, effort 0.24 to 0.25, run | 2.19 to 2.32, effort 0.30 to 0.34, run |
+| 3 m/s | 2.90 to 2.99, effort 0.25 to 0.27, run | 2.52 to 2.73, effort 0.33 to 0.36, run |
+
+Effort is energy per metre, divided by weight. On three and four legs the many-bodies networks hold 3 m/s better (2.87 to 2.95) than on two.
+
+### Other bodies
+
+Share managed over all six speeds, in %, mean of three networks. Bold: builds inside the range the many-bodies networks practised on.
+
+On two legs unless it says otherwise.
+
+| Leg length | One body | Many | Many, three legs | Many, four legs |
+|---|---|---|---|---|
+| 0.4 m | 0 | 71 | 59 | 58 |
+| 0.5 m | 0 | 84 | 100 | 99 |
+| 0.6 m | 26 | **88** | **100** | **100** |
+| 0.7 m | 50 | **88** | **100** | **100** |
+| 0.8 m | 100 | **91** | **100** | **100** |
+| 0.9 m | 6 | **88** | **100** | **100** |
+| 1.0 m | 0 | **83** | **100** | **100** |
+| 1.1 m | 0 | 76 | 93 | 100 |
+| 1.2 m | 0 | 46 | 72 | 83 |
+| 1.4 m | 0 | 1 | 10 | 17 |
+
+| Head | One body | Many |
+|---|---|---|
+| 0.5 kg | 42 | 83 |
+| 1 kg | 99 | **89** |
+| 2 kg | 100 | **90** |
+| 3 kg | 83 | **99** |
+| 4 kg | 17 | **98** |
+| 5 kg | 0 | **97** |
+| 6 kg | 0 | 95 |
+| 8 kg | 0 | 70 |
+| 10 kg | 0 | 28 |
+
+| Shorter leg, share of the other | One body | Many |
+|---|---|---|
+| 100% | 100 | **91** |
+| 90% | 24 | **89** |
+| 80% | 0 | **94** |
+| 75% | 0 | **84** |
+| 70% | 0 | 67 |
+| 60% | 0 | 72 |
+| 50% | 0 | 0 |
+
+Most of what the many-bodies networks miss on two legs is the top speed, not balance. There are holes, though: with one leg a tenth
+shorter and 0.5 m/s asked for, the third network falls every time.
+
+The specialists are told their build too, and it never changed in their practice. So a new body also meant numbers they'd never seen.
+I flew the same test again, telling them it was still the plain body: 7% instead of 6% on 0.9 m legs, 31% instead of 24% with one
+leg a tenth shorter. It's the body that beats them, not the numbers.
+
+### A shove
+
+The whole creature gets a push after 4 seconds, and has to be up 6 seconds later. Share of 600, over the six speeds:
+
+| Push | One body | Many bodies |
+|---|---|---|
+| 1 m/s backwards | 93 to 100% | 87 to 99% |
+| 1 m/s forwards | 100% | 95 to 100% |
+| 2 m/s forwards | 82 to 94% | 75 to 90% |
+
+### The walk written by hand
+
+Both legs follow one beat, half a cycle apart. Ten numbers set the pace, the swing of the hips, when the knees fold, and how it
+leans against a tilt. For each speed a search tried about 42,000 sets of them. Measured over 200 starts each:
+
+| Asked for | Held | Managed | Effort | The specialists' effort |
+|---|---|---|---|---|
+| 0.5 m/s | 0.47 | 98.5% | 0.72 | 0.08 to 0.09 |
+| 1 m/s | 0.88 | 100% | 0.56 | 0.11 to 0.13 |
+| 1.5 m/s | 0.95 | 0% | 0.60 | 0.21 to 0.25 |
+| 2 m/s | 1.25 | 0% | 0.61 | 0.22 to 0.25 |
+| 2.5 m/s | 1.40 | 0% | 0.71 | 0.24 to 0.25 |
+| 3 m/s | 1.59 | 0% | 0.68 | 0.25 to 0.27 |
+
+It took three tries to make this fair. The first search wasn't charged for effort: it bounced along at 1 m/s for 1.68, and also held
+1.5 m/s. The second was charged in full from the start, and it stood still at every speed, because that was
+cheapest. This one starts from the first and raises the price little by little. A cleverer rhythm could surely do better.
+
+### My predictions
+
+Written down before any training.
+
+| I expected | What happened |
+|---|---|
+| Paid only for distance, it won't walk | Right. It sprints at 9.3 m/s. |
+| Charged for effort, it walks when slow and runs when fast | Right, in all three networks. |
+| It switches at about 2 m/s, and later on longer legs | Wrong on the speed: 1.17 to 1.25 m/s. Longer legs switch later in two of the three many-bodies networks, not in the other. |
+| A specialist breaks once its legs change by about a fifth | Too kind. Legs an eighth longer are enough. |
+| Practice on many bodies costs a little on the plain one | It costs more than a little: 1.5 to 2 times the effort at 1 m/s. |
+
+### The training
+
+- PPO, 8 processes of 1,024 creatures, 30 decisions a second, for 10 seconds or until a fall. A fall costs 1 point.
+- Specialists: two layers of 128, 15 minutes, 103 to 113 million decisions. Many bodies: two layers of 256, 30 minutes, 124 to 133 million.
+- Practice bodies: 2, 3 or 4 legs of 0.6 to 1.0 m, a head of 1 to 5 kg, and in 35% of them one leg shortened to as little as 75%.
+- One specialist's first run was on the last of the laptop's battery, and it got 80 million decisions instead of 113. I trained it again
+  with the same start, before the final flights. The weak one skipped at 2 m/s and up, where the others run.
+- At first a many-bodies network fell in 30 of 100 slow walks. It had learned with a little randomness in its orders, and
+  the tests switch that off. Now the randomness fades out over the last part of practice, and slow speeds come up more often.
+- **In total** about 4 hours of training on the laptop, 2 hours 25 minutes of it for the networks in this post.
+
+</details>

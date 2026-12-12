@@ -1,6 +1,6 @@
 # 019: Learn to walk
 
-**Status:** running since 2026-12-11. **Folder:** `experiments/019-walk/`
+**Status:** done, 2026-12-12: [post 19](https://sublimeye.github.io/rl-lab/posts/019-walk/). **Folder:** `experiments/019-walk/`
 
 ## The idea
 
@@ -168,14 +168,15 @@ simulator's speed before planning any long run.
   seed and time on full power, decided before any final measurement; the old run is kept as `p2-battery`.
   The many-bodies runs are within 7% of each other (133M, 124M, 130M).
 - 2026-12-12, `p2` again (103M decisions, seed 2): walk, walk, then runs at every speed from 1.5. So with equal practice all three plain networks
-  walk at 0.5 and 1 and run from 2; only 1.5 differs (two skip, one runs). The skipping at speed was the short practice.
+  walk at 0.5 and 1 and run at 2, 2.5 and 3 (`p1` skips at 2.75); at 1.5 two skip and one runs. Short practice may explain the old `p2`'s
+  skipping at speed, but one retrain doesn't prove it.
 - **Final measurements** (`publish.py --measure`, starts used for nothing else, flown once):
   - Hypothesis 1 holds: paid for distance only, 9.3 m/s whatever is asked.
   - Hypothesis 2, half right: slow is a walk, fast a run. But the plain networks leave the ground from 1.17 to 1.25 m/s, v²/gL = 0.18 to
     0.20, not 0.5. Longer legs take off later in two of three many-bodies networks (0.90 to 1.31 and 0.75 to 1.15 m/s, for 0.6 to
     1.0 m); in the third it stays flat near 0.95.
-  - Hypothesis 4, mostly wrong about the price: on the plain body the many-bodies networks spend 1.4 to 2.3 times the specialists'
-    effort at 1 m/s, and two of the three reach only 2.5 asked for 3. Random builds in the range: 93 to 99.9% managed, at least 99.4% upright.
+  - Hypothesis 4, mostly wrong about the price: on the plain body the many-bodies networks spend 1.5 to 2 times the specialists'
+    average effort at 1 m/s (0.18 to 0.25 against 0.12), and two of the three reach only 2.5 asked for 3. Random builds in the range: 93 to 99.9% managed, at least 99.4% upright.
   - Four legs: no one gait in all three networks. `m1` trots and gallops; `m2` runs on three legs with one front foot held up.
 - **Two flaws in my own comparisons, found before writing the post:**
   1. The plain networks are told their body, but it never changed in practice, so on another body those inputs are noise to them. That could be
@@ -183,3 +184,13 @@ simulator's speed before planning any long run.
   2. The rhythm's search was never charged for effort, and its score fades to nothing far from the asked speed (the flaw I had fixed
      in the networks' pay). So "15 times the effort" and "can't pass 1.6 m/s" were not fair. Searched again on the networks' exact pay
      (equal to the practice environment's to 1e-15), with wider ranges and starting near the previous speed's best.
+- 2026-12-12, the two fairer checks:
+  1. Told it's the plain body, the specialists fail the same way (7% against 6% on 0.9 m legs, 31% against 24% with one leg a tenth shorter).
+     The body beats them, not the unfamiliar numbers. Hypothesis 3 was too kind: an eighth longer is enough.
+  2. The rhythm on the networks' pay first settled on standing still. Last try (decided beforehand): start from the first rhythms and raise
+     the price of effort bit by bit. It walks at 0.5 and 1 m/s for 0.72 and 0.56, and tops out at 1.6 m/s. The gap to the networks at 1 m/s is
+     4.6 times, not the 14 the unfair version gave.
+- 2026-12-12, checks on my own notes: the limp seen on `many1` is there on two *equal* legs too, in all three networks from 1.5 m/s up, and not in the
+  specialists. Practice always shortened the same leg. More legs do delay take-off, in all three (two 0.9 to 1.1, three 1.2 to 1.6,
+  four 1.5 to 1.9 m/s).
+- 2026-12-12: post written, every figure checked against `nets/post.json`. Loose ends are in `gaps.md`.

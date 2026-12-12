@@ -2,7 +2,7 @@
 
 ## Now
 
-019, learn to walk, is [running](plans/019-walk.md). 018, you versus the pilot, is [done](plans/018-versus.md).
+Nothing running. 019, learn to walk, is [done](plans/019-walk.md), and so is [018](plans/018-versus.md), you versus the pilot.
 
 ## Next
 
@@ -23,6 +23,13 @@ off, 83 to 160. There may be no tidy "missile neuron" to find.
 how to stop it settling into something dull (everyone dead, or everyone standing still).
 
 ## Parked
+
+Came up in 019 and skipped:
+
+- **Rough ground:** slopes, steps and gaps for the walkers.
+- **Let the body evolve.** The many-bodies network already walks most builds, so a search over bodies (fastest, cheapest)
+  would need no new training.
+- **Draw your own creature.** The stretch goal of 019's plan.
 
 Came up in 018 and skipped:
 

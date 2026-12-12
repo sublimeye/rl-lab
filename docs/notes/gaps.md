@@ -24,6 +24,18 @@ Loose ends in finished experiments, with the post they come from.
   can see one vanish.
 - **Pressing New duel mid-flight** leaves that duel out of the tally.
 
+## Learn to walk (post 19)
+
+- **Why it breaks into a run at 1.2 m/s is unknown.** Animals' rule of thumb says 2 for these legs. No ankles is one suspect; not tested.
+- **The limp's cause is likely, not proven.** Practice always shortened the same leg. Shortening either one would test it.
+- **On two legs the many-bodies networks are slow:** two of three reach 2.5 m/s asked for 3. More practice or more two-legged
+  bodies might fix it; not tried.
+- **Holes inside the practised range:** the third many-bodies network falls every time at 0.5 m/s with one leg a tenth shorter.
+- **Being told the body was never tested.** The many-bodies networks see their build; whether they need to is open
+  (`train.py --blind`).
+- **Other pay (distance only, effort free) was trained once each,** for 5 minutes.
+- **Flat ground only,** seen from the side. No slopes, steps or turning.
+
 ## Earlier posts
 
 - **A head that turns faster than it reacts** made the seeker worse. More training at those settings
