@@ -153,3 +153,5 @@ simulator's speed before planning any long run.
   gallop; a creature with one short leg limps.
 - 2026-12-12, `p1`: 600 of 600 upright, 2.99 m/s asked for 3, effort 0.08 at 0.5 m/s and 0.27 at 3. Walks at 0.5 and 1, skips at 1.5, runs
   from 2. Better than `plain1` nearly everywhere. The laptop is on battery (26% then), so the queue may pause until there's power.
+- 2026-12-12, `m1`: 600 of 600 upright on random builds in its range, 2 to 4 legs, every speed held (0.48 to 2.90 for 0.5 to 3). The rule
+  (under 1 fall in 100) is met. `p2` started at 01:30 on 3% battery: if it was cut off, `runs.sh 1 2 3` redoes it and goes on.
