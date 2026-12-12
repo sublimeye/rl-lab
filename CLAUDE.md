@@ -28,3 +28,16 @@
   recorded flights through the same port with a 45-degree tilt: re-record with `export_016.py --record 24` in
   `experiments/016-gpu/`, checked by `test/flawless-replay.test.mjs`; 017 does the same for its networks: re-record with
   `publish.py --record 24` in `experiments/017-solo/`, checked by `test/solo-replay.test.mjs`) and run `npm test` in `site/`.
+
+## Notes and ways of working
+
+- `docs/notes/` holds thoughts, ideas, gaps, and a plan with a progress log per experiment; its
+  README says what goes where. Keep it current without being asked: log progress and dead ends, and
+  record ideas that were skipped and gaps that turn up. The repo is public, so nothing private.
+- One experiment and one training run at a time, on the laptop only: no rented GPUs or other machines.
+- Run a chosen experiment end to end without check-ins: make the calls, and list them in the final
+  report. Ask first only when truly blocked.
+- Diagnose before training: look at saved data and flights first, write the hypothesis down, then
+  train with a time limit and a stop rule. Choose between versions on dev courses; fly the test and
+  fresh sets once, at the end.
+- The posts read as one journey: numbers in sequence, no claims that contradict an earlier post.

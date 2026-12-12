@@ -103,6 +103,8 @@ experiments/017-solo/
   solo_env.py, solo_net.py   the gauntlet flown in moves with no planner (frog-strike memory, still-air controller); the network as numpy
   train.py                PPO over the 59 moves, from a safe-move copy or from nothing (8 processes x 1024 drones, the network on the Mac's GPU)
   solo_eval.py, publish.py, summarize.py   tests, recorded flights + site data, the numbers the post quotes
+  pilot/                  the post's final network and its value network (runs/ is git-ignored)
+docs/notes/               thoughts, ideas, gaps, and a plan + progress log per experiment
 site/                     Astro blog, deployed to GitHub Pages
   src/content/posts/      one .mdx post per experiment
   src/components/         Replay (canvas player), OutcomeChart, EvalChart, StartMaps, TagGame, MapGallery, SeekGame, SeekFrames, ConeGame, FloodGame, FloodReplay, FloodChart, BeaverGame, BeaverChart, DroneGame, DroneChart, StickTrace, Drone2Game, DodgeGame, FrogGame, GauntletGame
