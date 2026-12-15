@@ -36,6 +36,16 @@ Loose ends in finished experiments, with the post they come from.
 - **Other pay (distance only, effort free) was trained once each,** for 5 minutes.
 - **Flat ground only,** seen from the side. No slopes, steps or turning.
 
+## Inside the pilot's head (post 20)
+
+- **Why it moves toward the missile's path is unknown.** It drops toward where post 18's missile is set to pass. How
+  often post 17's homing missiles were set to pass below it in practice wasn't counted, nor its scores as one closes.
+- **Groups were picked one way each and kept at 64 units.** Other sizes (32, 128) and other picks weren't flown.
+- **A pilot trained with its missile units off, or blind, wasn't tried.** Blind it lands half its duels but loses half of
+  its ordinary courses. No attacker was trained against a blind pilot.
+- **Single units were flown on dev courses only** (and the costliest 20 again on other dev courses), not on final ones.
+- **Why random damage sends it past an open pad** wasn't looked into beyond counting where it ended.
+
 ## Earlier posts
 
 - **A head that turns faster than it reacts** made the seeker worse. More training at those settings

@@ -2,7 +2,7 @@
 
 ## Now
 
-Nothing running. 019, learn to walk, is [done](plans/019-walk.md), and so is [018](plans/018-versus.md), you versus the pilot.
+Nothing running. 020, inside the pilot's head, is [done](plans/020-head.md), and so is [019](plans/019-walk.md), learn to walk.
 
 ## Next
 
@@ -11,13 +11,7 @@ Everything runs on the laptop, one experiment at a time.
 
 | Idea | In one line | Plan |
 | --- | --- | --- |
-| Inside the pilot's head | Show post 17's neurons as it flies, switch some off, see what breaks | not yet |
 | A small ecosystem | Grazers and predators share a world, each running a small network | not yet |
-
-**Inside the pilot's head, so far.** `experiments/017-solo/neurons.py` counts which units fire and
-when. Over 100 flights all 1,280 hidden units fire at some point, and about 350 at any one decision.
-With a random 10% switched off it lands 173, 192 and 170 of 200 courses (three draws), against 196 intact; with 25%
-off, 83 to 160. There may be no tidy "missile neuron" to find.
 
 **A small ecosystem, to settle first.** How to measure "interesting" before training anything, and
 how to stop it settling into something dull (everyone dead, or everyone standing still).

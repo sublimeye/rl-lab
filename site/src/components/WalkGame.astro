@@ -405,7 +405,7 @@ const uid = `w${brains[0].src.replace(/\W/g, '')}${legs}${Math.round(ask * 10)}`
     }
 
     kick() {
-      if (this.raf || !this.visible) return;
+      if (this.raf || !this.visible || !this.c) return; // (no creature until its network loads)
       this.last = performance.now();
       this.raf = requestAnimationFrame(this.loop);
     }
@@ -417,7 +417,7 @@ const uid = `w${brains[0].src.replace(/\W/g, '')}${legs}${Math.round(ask * 10)}`
 
     loop = (now: number) => {
       this.raf = 0;
-      if (!this.running || !this.visible) return;
+      if (!this.running || !this.visible || !this.c) return;
       const slow = this.q<HTMLInputElement>('.slow').checked ? 0.25 : 1;
       this.acc += Math.min(0.05, (now - this.last) / 1000) * slow;
       this.last = now;

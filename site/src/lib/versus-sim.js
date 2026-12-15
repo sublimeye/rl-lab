@@ -143,7 +143,7 @@ const newMemory = () => ({
   firstSeen: [NaN, NaN],
 });
 
-function remember(mem, d) {
+export function remember(mem, d) {
   const t = d.ticks * d.ph.dt;
   for (let k = 0; k < K_FROGS; k++) {
     const [px, py] = perch(d, k);
@@ -241,7 +241,7 @@ export function scores(net, x) {
   return h;
 }
 
-function top(sc, mask) {
+export function top(sc, mask) {
   let best = -1;
   for (let i = 0; i < mask.length; i++) if (mask[i] && (best < 0 || sc[i] > sc[best])) best = i;
   return best;

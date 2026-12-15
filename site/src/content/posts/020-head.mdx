@@ -1,0 +1,231 @@
+---
+title: "Inside the pilot's head"
+number: 20
+date: 2026-12-14
+summary: "Post 17's pilot flies live with its 1,280 units lit, and you can switch them off. No single one matters. Switch off the 64 that fire for missiles, and it fails missile courses but lands half its duels against post 18's attacker: seeing that missile, it moves toward the path it is set to take."
+---
+
+import HeadGame from '../../components/HeadGame.astro';
+import WalkChart from '../../components/WalkChart.astro';
+
+[Post 17's pilot](../017-solo/) lands 194 of 200 test courses, and [post 18's attacker](../018-versus/)
+stops nearly every one of its flights. Here I look inside the pilot while it flies. Nothing is trained. I
+switch parts of its network off, or hide things from it, and watch what changes.
+
+**The words, in plain terms:**
+- **Unit.** The network is 1,280 small sums in three **layers** (512, 512, then 256), and after
+  them a score for each of its 59 moves. A unit either passes a number on (it **fires**) or stays at zero.
+- **Switched off.** A unit held at zero, as if it never fired. Nothing is retrained.
+- **Hidden from it.** Its inputs rewritten to read as if the birds, the missiles or the frogs
+  weren't there. Everything else is as it was.
+- **Dev and final courses.** Dev courses are for looking and choosing. The final ones are flown
+  once, at the end.
+
+<HeadGame
+  src="020-head/head.json"
+  pilot="018-versus/pilot.bin"
+  attacker="018-versus/attacker.bin"
+  caption="The pilot runs live in your browser. Each square is one unit, brighter when it fires harder. Click or tap a unit to switch it off (and see what it fires most for), or switch off a whole group, or hide things from it. The tally counts landings for each setting."
+/>
+
+**Try this:**
+
+- Pick post 18's attacker and watch the pilot lose. Then hide the missiles from it, or switch off its
+  missile units, and run it again.
+- On post 17's courses, switch off the bird units and wait for a bird. Then the frog units.
+
+## What fires
+
+At any one decision about 350 of the 1,280 units fire. Over one flight about 1,160 do, and over 400
+flights, all of them. Most fire more at some moments than others:
+
+| Fires most | Units |
+|---|---|
+| In the first 2 s | 411 |
+| When a missile is about to pass | 197 |
+| While touching down | 194 |
+| Near a frog | 102 |
+| When a bird is about to pass | 77 |
+| About as much anywhere | 299 |
+
+## One unit at a time: nothing
+
+I switched off each of the 1,280 units in turn and flew 1,000 dev courses for each. Intact, the
+pilot lands 964 to 976 of them, depending on its sensor noise. With any one unit off: 952 to 980. The
+20 that seemed to cost most, 12 to 21 landings, cost nothing on average when flown again on 1,000 other
+courses. The worst went from 21 to 3.
+
+More at once, at random:
+
+| Switched off at random | Landed, of 1,000 dev courses |
+|---|---|
+| Nothing | 964 to 976 |
+| 5% (64 units) | 933 to 954 |
+| 10% | 924 to 957, and once 747 |
+| 25% | 691 to 827 |
+| Half | 1 to 374 |
+
+Five draws each. The first layer matters most: with half of it off, 455 to 754 landed (three draws).
+Half of the last layer off: 898 to 947.
+
+The 10% that cost most had no culprit inside. Split in two, one half cost 27 landings and the other 117.
+That half, split again: 16 and 18. The units cover for each other, until too many are gone.
+
+## Groups with jobs
+
+From 400 flights I took the 64 units that fire most when a bird is about to pass, and the same for
+missiles, frogs and touching down: the four groups on the page. I switched each group off and flew
+1,000 final courses of each kind. Single kinds are post 17's: one bird, one missile, frogs only, or
+nothing at all ("empty"). "Duels" are against post 18's attacker.
+
+| Switched off | Empty | Bird | Missile | Frogs | Duels |
+|---|---|---|---|---|---|
+| Nothing | 1,000 | 994 | 982 | 996 | 4.5 |
+| Bird units | 1,000 | **533** | 852 | 984 | 130 |
+| Missile units | 1,000 | 977 | **438** | 997 | **554** |
+| Frog units | 127 | 399 | 326 | **219** | 2 |
+| Landing units | 755 | 970 | 884 | 545 | 2 |
+| 64 random | 998 | 990 | 957 | 994 | 8 |
+
+Landed, of 1,000. "Nothing" is the mean of the intact pilot over eight draws of sensor noise; "64
+random" the median of 18 random groups, each with as many units from each layer as one of the groups above.
+On post 17's own courses, with their mix of threats: 970 intact; 742, 844, 112 and 559 with each group off.
+
+Switch off the bird units and it fails bird courses, and barely notices frogs or an empty course.
+The missile units are the same for missiles. And against post 18's attacker, with its missile units
+off, it lands 554 duels of 1,000: about as many as when the missile is hidden from it all flight (523).
+
+The frog units are different: switched off, they break everything, even the empty course. Frogs sit
+on the pad, so these are pad units as much as frog units.
+
+The units that react most when a bird is hidden are another surprise. 58 of those 64 are in the first
+layer, and switched off they leave it landing 4 of post 17's courses, and 1 of the bird ones. 64 random
+units from the same layers: 948 to 955. The units that react most to a bird are ones it can't fly without.
+
+The empty course is the fragile one. On post 17's courses a frog guards every pad; on the single kinds
+the pad stands open. Random groups cost little on post 17's own courses (939 to 974 landed), but 6 of 18 land fewer
+than 900 empty courses, one only 452. Every failure I checked flew past the pad. Post 17's pilot learned
+open pads last.
+
+## What it reacts to
+
+Switching units off shows what it needs. To see what it reacts to, I copied the drone mid-flight, hid
+one thing from one copy, and flew both on for a second with the same sensor noise. If they end a metre
+or more apart, it reacted. Copies with different sensor noise end that far apart in 0.7% of seconds.
+
+On post 17's courses it reacts early. A missile anywhere up to 40 m away moves it a metre or more in 47
+to 58% of seconds; even one set to miss by 2 m or more, in 39 to 46%. Seeing the missile, the copy is
+hit within the second at most 1% of the time. Blind to it, up to 17%.
+
+<WalkChart
+  src="020-head/head.json"
+  chart="courses"
+  title="Post 17's courses: hit within the next second"
+  groups={[
+    { key: 'seeing', label: 'Seeing the missile', short: 'Seeing' },
+    { key: 'hidden', label: 'Missile hidden for that second', short: 'Hidden' },
+  ]}
+  axis="How far away the missile is (m)"
+  measure="Share of seconds"
+  unit=" m"
+  top={0.2}
+  caption="200 final courses, every second with a missile in sight, two copies of the drone each time. Seconds are grouped by distance (0 to 4 m, 4 to 8 m, and so on to 20 m, then 20 to 25, 25 to 30 and 30 to 40); each point sits in the middle of its group."
+/>
+
+Against post 18's attacker it reacts more: with the missile 8 to 25 m away, in 86 to 96% of seconds.
+And here the reaction is what gets it hit.
+
+<WalkChart
+  src="020-head/head.json"
+  chart="attacker"
+  title="Post 18's attacker: hit within the next second"
+  groups={[
+    { key: 'seeing', label: 'Seeing the missile', short: 'Seeing' },
+    { key: 'hidden', label: 'Missile hidden for that second', short: 'Hidden' },
+  ]}
+  axis="How far away the missile is (m)"
+  measure="Share of seconds"
+  unit=" m"
+  caption="200 final duels against post 18's attacker, grouped by distance as above. Closer than 8 m, both copies are usually done for."
+/>
+
+Where does it go? The attacker's missile is set to pass below the drone: in 95 to 100% of decisions
+from 8 to 25 m out, by 2.5 m at first and 0.7 m at the end. Seeing it, the pilot moves at least half a
+metre lower in 74 to 81% of those seconds: toward the path the missile is set to take. The missile then
+only has to turn in. Blind to it all flight, the pilot lands 523 of 1,000 duels. Seeing it, 4.
+
+Post 18's hardened pilot sees the same aim, about 2 m below, and moves lower in only 4 to 5% of seconds.
+It is never hit within the second, and lands 994 of 1,000 duels. Its eyes help it: blind to the missile,
+it lands 782.
+
+## A correction to post 18
+
+Post 18 read the pilot's inputs and guessed: "that's why it holds its line while a steered missile is
+still set to pass wide, until it's too late." That was wrong. It doesn't hold its line. It moves early,
+and the move is the mistake: down, toward where the missile is set to pass.
+
+Hiding the missile is no cure either. Blind to missiles on post 17's ordinary mix, it lands 477 of 1,000
+dev courses instead of 963.
+
+## What I take from it
+
+- **No single unit matters, but groups have jobs.** Any one unit can go. 64 chosen by what they fire for
+  take out one skill and leave the rest.
+- **Damage doesn't add up.** Half of the costly 10% cost 117 landings; its two halves, 16 and 18.
+- **To find a mistake, look at reactions, not units.** Hiding one thing for a second showed what my
+  reading of its inputs in post 18 got wrong.
+- **What it learned last breaks first.** Random damage costs little against post 17's mix of threats,
+  and up to 548 of 1,000 landings on an empty course, where the pad stands open.
+
+<details class="more">
+<summary>About 4 more minutes, if you're interested: how it was measured, the checks, and my guesses</summary>
+
+### The pilot and the switches
+
+- Post 17's pilot: 341 inputs, layers of 512, 512 and 256 units, a score for each of 59 moves. It takes
+  its top move every 0.2 s, flying the 45-degree drone in rough weather, as in post 17.
+- **Switched off:** the unit's output held at zero, where a unit sits when it isn't firing anyway.
+- **Hidden:** the inputs for that thing set to what they read when nothing is there: no bird or missile
+  in sight, no frog seen and no strike remembered. The other threats keep their order.
+
+### Fair comparisons
+
+- A drone's sensor noise depends on its place in the fleet the simulator flies. So every setting flew in
+  the same places as an intact pilot, and a flight changes only if a switch changed one of its moves.
+- The intact pilot with ten draws of sensor noise, on 1,000 dev courses: post 17's mix 955 to 971; nothing
+  on the course, 1,000 every time; frogs only, 997 to 999.
+- Courses: 80000 up to pick the groups and look, 81000 up and 82000 up as dev courses, and 90000 up as
+  the final ones, flown once.
+
+### A measure that didn't work
+
+First I counted how often hiding a thing changed its move. Hiding a bird changed it at 69% of decisions,
+even with the bird 4 to 6 s away and set to miss. But its top move has a median probability of 0.41, so
+most of those changes are between moves that do nearly the same thing. The one-second copies measure what
+the move does instead.
+
+### Other ways to pick a group (dev courses)
+
+- **By how often switching them off changes a move near a threat.** These break everything: the bird
+  ones land 431 of 1,000 empty courses, the frog ones 1. They pick busy units, not threat units.
+- **By how much they change when one thing is hidden.** For birds, above. For the attacker's missile
+  (final courses): 131 of 1,000 missile courses, 960 empty ones, and 518 duels against the attacker.
+
+### The page
+
+The browser runs post 18's copy of the simulator and an 8-bit copy of the network. Seven flights
+recorded in Python, with units off and things hidden, replay there with every move the same. On 1,000
+dev courses the 8-bit copy lands 968 against 963. With each group off it lands within 17 of the original,
+on courses and against the attacker.
+
+### My guesses, written before measuring
+
+1. **No unit matters alone.** Held.
+2. **Groups chosen by what they fire for have jobs.** Held for birds and missiles. For frogs it was
+   wrong: they break everything.
+3. **Units chosen by how often switching them off changes its moves break threat courses harder.**
+   Wrong: they break every course.
+4. **It reacts late to a missile it thinks will miss.** Wrong. It reacts early, and against the attacker
+   the reaction is the fault.
+
+</details>

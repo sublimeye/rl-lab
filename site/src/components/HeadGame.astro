@@ -1,0 +1,730 @@
+---
+/**
+ * Post 20: post 17's pilot flying live, with its 1,280 hidden units drawn as they fire. Groups of
+ * units can be switched off (or one at a time, by clicking them), and the birds, the missiles or
+ * the frogs hidden from it. On post 17's courses, or against post 18's trained attacker.
+ * Everything runs in the browser (site/src/lib/head-sim.js); the networks are post 18's files.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { url } from '../lib';
+
+interface Props {
+  /** head.json from experiments/020-head/export.py: unit scales, drawing order, groups. */
+  src: string;
+  pilot: string;
+  attacker: string;
+  seed?: number;
+  caption?: string;
+}
+const { src, pilot, attacker, seed = 80_007, caption } = Astro.props;
+const config = { src: url(`data/${src}`), pilot: url(`data/${pilot}`), attacker: url(`data/${attacker}`), seed };
+const groups = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public/data', src), 'utf8')).groups as { label: string; units: number[] }[];
+---
+
+<figure class="head wide">
+  <rl-head data-config={JSON.stringify(config)}>
+    <div class="main">
+      <div class="stage">
+        <canvas class="scene" aria-label="Side view of a drone flying over water toward a pad marked LAND, past birds, missiles and frogs."></canvas>
+      </div>
+      <canvas class="route" aria-hidden="true"></canvas>
+      <canvas
+        class="brain"
+        tabindex="0"
+        aria-label="The pilot's 1,280 units in three layers, each a square that brightens as it fires. Click or tap one to switch it off or on."
+      ></canvas>
+      <p class="unit muted" aria-live="polite"></p>
+    </div>
+    <div class="side">
+      <p class="status" aria-live="polite">Loading the pilot…</p>
+      <button class="go" type="button" disabled>Start</button>
+      <fieldset class="chips off">
+        <legend>Switch off</legend>
+        {groups.map((g, i) => <label><input type="checkbox" value={String(i)} /><span>{g.label}</span></label>)}
+      </fieldset>
+      <fieldset class="chips hide">
+        <legend>Hide from it</legend>
+        <label><input type="checkbox" value="birds" /><span>Birds</span></label>
+        <label><input type="checkbox" value="missiles" /><span>Missiles</span></label>
+        <label><input type="checkbox" value="frogs" /><span>Frogs</span></label>
+      </fieldset>
+      <div class="controls">
+        <label>
+          Course
+          <select class="mode">
+            <option value="course">Post 17's courses</option>
+            <option value="duel">Post 18's attacker</option>
+          </select>
+        </label>
+        <label>
+          Speed
+          <select class="speed">
+            <option value="0.5">Half speed</option>
+            <option value="1" selected>Real time</option>
+            <option value="3">Three times</option>
+          </select>
+        </label>
+        <label class="check"><input class="same" type="checkbox" /> Replay the same course</label>
+      </div>
+      <p class="tally muted" aria-live="polite"></p>
+    </div>
+  </rl-head>
+  <p class="legend muted">
+    <span><i class="key lit"></i>A unit firing (brighter: harder, on its own scale)</span>
+    <span><i class="key off"></i>Switched off</span>
+    <span><i class="key reach"></i>How far either side a frog can strike</span>
+  </p>
+  {caption && <figcaption class="muted">{caption}</figcaption>}
+</figure>
+
+<style>
+  .head {
+    margin-block: 2rem 2.5rem;
+  }
+  rl-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem 1.5rem;
+  }
+  @media (min-width: 52rem) {
+    rl-head {
+      grid-template-columns: minmax(0, 1fr) 14rem;
+      align-items: start;
+    }
+  }
+  .stage {
+    aspect-ratio: 2.8 / 1;
+    width: 100%;
+    border-radius: 6px 6px 0 0;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    background: var(--sky);
+  }
+  @media (max-width: 40rem) {
+    .stage {
+      aspect-ratio: 1.9 / 1;
+    }
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .route {
+    height: 2.1rem;
+    border: 1px solid var(--rule);
+    border-top: 0;
+    border-radius: 0 0 6px 6px;
+    background: var(--floor);
+  }
+  .brain {
+    margin-top: 0.9rem;
+    height: auto;
+    cursor: pointer;
+    touch-action: manipulation;
+    border-radius: 6px;
+  }
+  .brain:focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
+  }
+  .unit {
+    font-size: 0.86rem;
+    margin: 0.4rem 0 0;
+    min-height: 1.3em;
+    font-variant-numeric: tabular-nums;
+  }
+  .status {
+    margin: 0 0 0.9rem;
+    font-size: 1.25rem;
+    font-weight: 750;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+    min-height: 2.5em;
+  }
+  button {
+    font: inherit;
+    font-weight: 650;
+    border-radius: 6px;
+    cursor: pointer;
+    color: #fff;
+    background: var(--flag);
+    border: 1px solid var(--flag);
+    padding: 0.55rem 1.2rem;
+    margin-bottom: 1rem;
+  }
+  button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  button:focus-visible,
+  select:focus-visible,
+  input:focus-visible,
+  .chips input:focus-visible + span {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    border: 0;
+    margin: 0 0 1rem;
+    padding: 0;
+  }
+  .chips legend {
+    font-size: 0.86rem;
+    color: var(--muted);
+    padding: 0;
+    margin-bottom: 0.3rem;
+  }
+  .chips label {
+    display: block;
+    cursor: pointer;
+  }
+  .chips input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .chips span {
+    display: block;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 0.3rem 0.65rem;
+  }
+  .chips input:checked + span {
+    border-color: var(--lava);
+    box-shadow: inset 0 0 0 1px var(--lava);
+  }
+  .controls {
+    display: grid;
+    gap: 0.6rem;
+  }
+  @media (min-width: 30rem) and (max-width: 51.99rem) {
+    .controls {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .controls label {
+    display: grid;
+    gap: 0.2rem;
+    font-size: 0.86rem;
+    color: var(--muted);
+  }
+  .controls label.check {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  select {
+    font: inherit;
+    font-size: 0.92rem;
+    color: var(--ink);
+    background: var(--floor);
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    padding: 0.3rem 0.4rem;
+    cursor: pointer;
+    min-width: 0;
+  }
+  .tally {
+    white-space: pre-line;
+    font-size: 0.86rem;
+    margin: 0.9rem 0 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.1rem;
+    font-size: 0.86rem;
+    margin: 0.6rem 0 0;
+  }
+  .key {
+    display: inline-block;
+    margin-right: 0.35rem;
+    vertical-align: -0.1em;
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 2px;
+  }
+  .key.lit {
+    background: var(--ink);
+  }
+  .key.off {
+    border: 1.5px solid var(--lava);
+  }
+  .key.reach {
+    border-radius: 0;
+    border-inline: 1.5px dashed var(--leaf);
+    background: color-mix(in srgb, var(--leaf) 12%, transparent);
+  }
+  figcaption {
+    font-size: 0.9rem;
+    margin-top: 0.75rem;
+    max-width: var(--measure);
+  }
+</style>
+
+<script>
+  import { FROG_REACH, OUTCOMES, P_KIND, distance, frogs, pursuers, time } from '../lib/gauntlet-sim.js';
+  import { EDGES, N_UNITS, SIZES, headUpdate, newFlight } from '../lib/head-sim.js';
+  import { moveName, netBrain, newPilot, unpackNet8 } from '../lib/versus-sim.js';
+  import { drawFrog, drawMissile, drawReach, drawScene, drawSmoke, edgeArrow, fitCanvas, follow, readColors } from '../lib/drone-draw.js';
+
+  type P = { x: number; y: number; vx: number; vy: number; on: boolean; kind: number };
+  type Frog = { x: number; y: number; vx: number; vy: number; on: boolean; perchX: number; perchY: number; phase: string };
+  type Cam = ReturnType<typeof follow>;
+  type Group = { label: string; units: number[] };
+  type Data = { scale: number[]; order: number[][]; label: string[]; groups: Group[] };
+  type Config = { src: string; pilot: string; attacker: string; seed: number };
+  type Box = { x: number; y: number; cols: number; rows: number; layer: number };
+
+  const UPDATE = 0.05;
+  const SMOKE = 16;
+  const NAMES = ['Layer 1', 'Layer 2', 'Layer 3'];
+  const fmt = (v: number, d = 1) => v.toFixed(d).replace('-0.0', '0.0');
+  const padOf = (x0: number, x1: number, top: number) => ({ x0, x1, top, cx: (x0 + x1) / 2, half: (x1 - x0) / 2 });
+
+  class RlHead extends HTMLElement {
+    q = <T extends Element>(sel: string) => this.querySelector(sel) as T;
+    cfg!: Config;
+    data!: Data;
+    scene!: HTMLCanvasElement;
+    route!: HTMLCanvasElement;
+    brainCanvas!: HTMLCanvasElement;
+    net: any = null;
+    attacker: any = null;
+    seed = 0;
+    d: any = null;
+    p: any = null;
+    prev: any = null;
+    acc = 0;
+    last = 0;
+    clock = 0;
+    cam: Cam | null = null;
+    trail: number[][] = [];
+    smoke: number[][][] = [];
+    colors: any = null;
+    phase: 'ready' | 'fly' | 'over' = 'ready';
+    nextAt = 0;
+    keep = new Float32Array(N_UNITS).fill(1);
+    manual = new Set<number>();
+    hidden = new Set<string>();
+    where: number[] = []; // each unit's place in the drawing order
+    boxes: Box[] = [];
+    pitch = 8;
+    picked = -1;
+    mixed = false;
+    tally = new Map<string, { landed: number; flights: number }>();
+    raf = 0;
+    visible = true;
+
+    connectedCallback() {
+      this.cfg = JSON.parse(this.dataset.config!);
+      this.scene = this.q('.scene');
+      this.route = this.q('.route');
+      this.brainCanvas = this.q('.brain');
+      this.seed = this.cfg.seed;
+      this.q('.go').addEventListener('click', () => this.go());
+      this.q('.mode').addEventListener('change', () => this.reset());
+      this.q('.hide').addEventListener('change', () => this.switches());
+      this.q('.off').addEventListener('change', () => this.switches());
+      this.brainCanvas.addEventListener('click', (e) => this.click(e));
+      const recolor = () => (this.colors = null);
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolor);
+      new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      new IntersectionObserver(([e]) => {
+        this.visible = e.isIntersecting;
+        if (this.visible && !this.raf) this.loop();
+      }).observe(this);
+      this.load();
+    }
+
+    async load() {
+      try {
+        const get = async (src: string) => {
+          const r = await fetch(src);
+          if (!r.ok) throw new Error(String(r.status));
+          return r;
+        };
+        const [data, pilot, attacker] = await Promise.all([
+          get(this.cfg.src).then((r) => r.json()),
+          get(this.cfg.pilot).then((r) => r.arrayBuffer()),
+          get(this.cfg.attacker).then((r) => r.arrayBuffer()),
+        ]);
+        this.data = data;
+        this.net = unpackNet8(pilot);
+        this.attacker = netBrain(unpackNet8(attacker));
+      } catch {
+        this.status('Could not load the pilot.');
+        return;
+      }
+      this.where = new Array(N_UNITS);
+      this.data.order.forEach((units) => units.forEach((u, i) => (this.where[u] = i)));
+      this.reset();
+    }
+
+    val(sel: string) {
+      return this.q<HTMLSelectElement>(sel).value;
+    }
+    duel() {
+      return this.val('.mode') === 'duel';
+    }
+
+    status(text: string) {
+      const el = this.q<HTMLElement>('.status');
+      if (el.textContent !== text) el.textContent = text;
+    }
+
+    /** The switches as set on the page: units off (groups and clicked ones) and things hidden. */
+    switches() {
+      this.keep.fill(1);
+      for (const el of this.querySelectorAll<HTMLInputElement>('.off input:checked'))
+        for (const u of this.data.groups[Number(el.value)].units) this.keep[u] = 0;
+      for (const u of this.manual) this.keep[u] = 0;
+      this.hidden = new Set([...this.querySelectorAll<HTMLInputElement>('.hide input:checked')].map((el) => el.value));
+      if (this.phase === 'fly') this.mixed = true; // changed mid-flight: this one isn't tallied
+      this.describe();
+    }
+
+    nOff() {
+      let n = 0;
+      for (const k of this.keep) if (k === 0) n++;
+      return n;
+    }
+
+    /** The settings in words, for the tally. */
+    setting() {
+      const parts = [this.duel() ? "Post 18's attacker" : "Post 17's courses"];
+      const groups = [...this.querySelectorAll<HTMLInputElement>('.off input:checked')].map((el) => this.data.groups[Number(el.value)].label.toLowerCase());
+      if (groups.length) parts.push(`${groups.join(', ')} off`);
+      if (this.manual.size) parts.push(`${this.manual.size} unit${this.manual.size > 1 ? 's' : ''} clicked off`);
+      if (this.hidden.size) parts.push(`${[...this.hidden].join(' and ')} hidden`);
+      return parts.join('; ');
+    }
+
+    reset() {
+      if (!this.net) return;
+      this.d = newFlight(this.seed, this.duel());
+      this.p = newPilot(this.net, this.d, 0.5 + Math.random());
+      this.p.h = new Float32Array(N_UNITS);
+      this.prev = this.snap();
+      this.acc = 0;
+      this.trail = [[this.d.x, this.d.y]];
+      this.smoke = P_KIND.map(() => []);
+      this.cam = null;
+      this.phase = 'ready';
+      this.mixed = false;
+      const go = this.q<HTMLButtonElement>('.go');
+      go.disabled = false;
+      go.textContent = 'Start';
+      this.status(this.duel() ? 'Post 17’s pilot against post 18’s attacker.' : 'Post 17’s pilot, on one of its courses.');
+      this.switches();
+      if (!this.raf) this.loop();
+    }
+
+    go() {
+      if (!this.net) return;
+      if (this.phase !== 'ready') {
+        if (!this.q<HTMLInputElement>('.same').checked) this.seed = 80_000 + Math.floor(Math.random() * 2 ** 30);
+        this.reset();
+      }
+      this.phase = 'fly';
+      this.q('.go').textContent = 'New course';
+    }
+
+    snap() {
+      const d = this.d;
+      return { x: d.x, y: d.y, th: d.th, motor: d.motor, ps: pursuers(d) as P[], fs: frogs(d) as Frog[] };
+    }
+
+    loop = () => {
+      if (!this.visible) {
+        this.raf = 0;
+        return;
+      }
+      const now = performance.now();
+      const dt = Math.min(0.1, (now - (this.last || now)) / 1000);
+      this.last = now;
+      this.clock += dt;
+      this.frame(now, dt);
+      this.raf = requestAnimationFrame(this.loop);
+    };
+
+    frame(now: number, dt: number) {
+      const d = this.d;
+      if (!d) return;
+      if (this.phase === 'fly') {
+        this.acc += dt * Number(this.val('.speed'));
+        const opts = { keep: this.nOff() ? this.keep : null, hidden: this.hidden, brain: this.duel() ? this.attacker : null };
+        while (this.acc >= UPDATE && d.outcome === 0) {
+          this.acc -= UPDATE;
+          this.prev = this.snap();
+          headUpdate(this.p, opts);
+          this.trail.push([d.x, d.y]);
+          this.smoke.forEach((trail, k) => {
+            if (P_KIND[k] !== 1) return;
+            const m = [d.pX[k], d.pY[k]];
+            const tail = trail.at(-1);
+            if (tail && Math.hypot(m[0] - tail[0], m[1] - tail[1]) > 3) trail.length = 0;
+            if (d.pOn[k]) trail.push(m);
+            if (trail.length > SMOKE || (!d.pOn[k] && trail.length)) trail.shift();
+          });
+        }
+        if (d.outcome !== 0) this.finish();
+        else this.status(`${fmt(distance(d), 0)} m to the pad.`);
+      } else if (this.phase === 'over' && now >= this.nextAt) this.go();
+      this.draw();
+      this.drawBrain();
+    }
+
+    finish() {
+      const d = this.d;
+      this.phase = 'over';
+      this.acc = 0;
+      this.prev = this.snap();
+      this.nextAt = performance.now() + 2600;
+      const outcome = OUTCOMES[d.outcome];
+      const how: Record<string, string> = {
+        landed: `It landed in ${fmt(time(d))} s.`,
+        crashed: 'It crashed.',
+        water: 'It went into the water.',
+        lost: d.y > d.ph.ceiling ? 'It flew above the ceiling.' : 'It flew off the course.',
+        timeout: `It ran out of time, ${fmt(distance(d))} m from the pad.`,
+        bird: 'A bird got it.',
+        missile: 'A missile got it.',
+        frog: 'A frog got it.',
+      };
+      if (this.mixed) return this.status(`${how[outcome]} (Switches changed mid-flight: not counted.)`);
+      this.status(how[outcome]);
+      const key = this.setting();
+      const row = this.tally.get(key) ?? { landed: 0, flights: 0 };
+      row.flights++;
+      if (outcome === 'landed') row.landed++;
+      this.tally.set(key, row);
+      this.q('.tally').textContent = [...this.tally].map(([k, r]) => `${k}: landed ${r.landed} of ${r.flights}`).join('\n');
+    }
+
+    // --- the units ----------------------------------------------------------------------------
+    /** Where each layer's block goes: side by side when there is room, else one under another. */
+    layout(w: number) {
+      const wide = w >= 520;
+      const grids = wide ? [[32, 16], [32, 16], [16, 16]] : [[64, 8], [64, 8], [64, 4]];
+      const gap = 14;
+      const head = 18;
+      const cols = wide ? 80 : 64;
+      const pitch = Math.max(3, Math.floor((w - (wide ? 2 * gap : 0)) / cols));
+      const boxes: Box[] = [];
+      let x = 0;
+      let y = head;
+      grids.forEach(([c, r], layer) => {
+        boxes.push({ x, y, cols: c, rows: r, layer });
+        if (wide) x += c * pitch + gap;
+        else y += r * pitch + head + 6;
+      });
+      const height = wide ? head + 16 * pitch : y - head - 6;
+      return { boxes, pitch, height };
+    }
+
+    drawBrain() {
+      const cv = this.brainCanvas;
+      const w = cv.clientWidth;
+      const lay = this.layout(w);
+      if (Math.abs(cv.clientHeight - lay.height) > 1) cv.style.height = `${lay.height}px`;
+      const { dpr } = fitCanvas(cv);
+      [this.boxes, this.pitch] = [lay.boxes, lay.pitch];
+      const ctx = cv.getContext('2d')!;
+      const c = this.colors;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, lay.height);
+      const h = this.p?.h;
+      const sz = Math.max(2, lay.pitch - 1);
+      let firing = 0;
+      for (const b of lay.boxes) {
+        ctx.fillStyle = c.muted;
+        ctx.font = '600 11px system-ui, sans-serif';
+        ctx.textBaseline = 'bottom';
+        ctx.textAlign = 'left';
+        ctx.fillText(`${NAMES[b.layer]} · ${SIZES[b.layer]} units`, b.x, b.y - 4);
+        const units = this.data.order[b.layer];
+        units.forEach((u, i) => {
+          const x = b.x + (i % b.cols) * lay.pitch;
+          const y = b.y + Math.floor(i / b.cols) * lay.pitch;
+          const off = this.keep[u] === 0;
+          const v = h ? Math.min(1, h[u] / this.data.scale[u]) : 0;
+          if (v > 0) firing++;
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = c.rule;
+          ctx.fillRect(x, y, sz, sz);
+          if (off) {
+            ctx.strokeStyle = c.lava;
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x + 0.5, y + 0.5, sz - 1, sz - 1);
+          } else if (v > 0) {
+            ctx.globalAlpha = 0.25 + 0.75 * v;
+            ctx.fillStyle = c.ink;
+            ctx.fillRect(x, y, sz, sz);
+          }
+          if (u === this.picked) {
+            ctx.globalAlpha = 1;
+            ctx.strokeStyle = c.link;
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(x - 1, y - 1, sz + 2, sz + 2);
+          }
+        });
+      }
+      ctx.globalAlpha = 1;
+      this.firing = firing;
+    }
+    firing = 0;
+
+    describe() {
+      if (!this.data) return;
+      const off = this.nOff();
+      const u = this.picked;
+      const parts = [];
+      if (u >= 0) {
+        const layer = EDGES.findIndex((e, k) => u >= e && u < EDGES[k + 1]);
+        parts.push(`Unit ${u} (layer ${layer + 1}): ${this.data.label[u]}. ${this.keep[u] ? 'On' : 'Off'}.`);
+      }
+      parts.push(off ? `${off} of ${N_UNITS} switched off.` : 'Click or tap a unit to switch it off.');
+      this.q('.unit').textContent = parts.join(' ');
+    }
+
+    click(e: MouseEvent) {
+      const r = this.brainCanvas.getBoundingClientRect();
+      const [px, py] = [e.clientX - r.left, e.clientY - r.top];
+      for (const b of this.boxes) {
+        const i = Math.floor((px - b.x) / this.pitch);
+        const j = Math.floor((py - b.y) / this.pitch);
+        if (i < 0 || j < 0 || i >= b.cols || j >= b.rows) continue;
+        const u = this.data.order[b.layer][j * b.cols + i];
+        if (u === undefined) return;
+        if (this.manual.has(u)) this.manual.delete(u);
+        else this.manual.add(u);
+        this.picked = u;
+        this.switches();
+        return;
+      }
+    }
+
+    // --- the world ----------------------------------------------------------------------------
+    draw() {
+      const d = this.d;
+      this.colors ??= readColors(this);
+      const c = this.colors;
+      const a = this.phase === 'fly' ? Math.min(1, this.acc / UPDATE) : 1;
+      const o = this.prev;
+      const lerp = (u: number, v: number) => u + (v - u) * a;
+      const s = { x: lerp(o.x, d.x), y: lerp(o.y, d.y), th: lerp(o.th, d.th), motor: lerp(o.motor, d.motor) };
+      const ease = <T extends { x: number; y: number; on: boolean }>(now: T, was: T) =>
+        was.on === now.on && Math.abs(now.x - was.x) + Math.abs(now.y - was.y) < 3 ? { ...now, x: lerp(was.x, now.x), y: lerp(was.y, now.y) } : now;
+      const ps = (pursuers(d) as P[]).map((h, i) => ease(h, o.ps[i]));
+      const fs = (frogs(d) as Frog[]).map((f, i) => ({ ...ease(f, o.fs[i]), perchY: lerp(o.fs[i].perchY, f.perchY) }));
+      const size = fitCanvas(this.scene);
+      const co = d.course;
+      const span = 48;
+      const cam = (this.cam = follow(size.w, size.h, s, this.cam, { span, x0: -1e3, x1: 1e3, lead: co.dir * span * 0.32 }));
+      const course = { start: padOf(co.start[0], co.start[1], co.start[2]), target: padOf(co.target[0], co.target[1], co.target[2]) };
+      const wind = co.wind + co.gust * Math.sin((2 * Math.PI * time(d)) / co.period + co.phase);
+      const ctx = this.scene.getContext('2d')!;
+      drawScene(ctx, size, cam, course, s, c, {
+        trail: [...this.trail, [s.x, s.y]],
+        wind,
+        t: this.clock,
+        follow: true,
+        outcome: d.outcome ? OUTCOMES[d.outcome] : null,
+        birds: ps.filter((h) => h.on && h.kind === 0).map((h) => [h.x, h.y, h.vx]),
+        under: (ctx: CanvasRenderingContext2D, cam: Cam) => {
+          for (const f of fs) if (f.on) drawReach(ctx, cam, f.perchX, FROG_REACH, d.ph.ceiling - 0.5, [course.start, course.target], size, c);
+        },
+      });
+      for (const f of fs) if (f.on) drawFrog(ctx, cam, f, c);
+      this.smoke.forEach((trail, k) => {
+        if (trail.length) drawSmoke(ctx, cam, ps[k].on ? [...trail, [ps[k].x, ps[k].y]] : trail, SMOKE, c);
+      });
+      ps.forEach((h) => {
+        if (!h.on) return;
+        const x = cam.X(h.x);
+        const y = cam.Y(h.y);
+        if (x < 0 || x > size.w || y < 0 || y > size.h) return edgeArrow(ctx, size, x, y, h.kind === 1 ? c.lava : c.ink);
+        if (h.kind === 1) drawMissile(ctx, cam, h, c, this.clock);
+      });
+      if (this.phase === 'fly') this.thought(ctx, cam, s, size);
+      this.drawRoute(s.x, ps);
+    }
+
+    /** The move the pilot is making, above the drone; what it can't see, below the move. */
+    thought(ctx: CanvasRenderingContext2D, cam: Cam, s: { x: number; y: number }, size: { w: number }) {
+      const c = this.colors;
+      const lines = [moveName(this.p.move)];
+      if (this.hidden.size) lines.push(`can't see ${[...this.hidden].join(' or ')}`);
+      ctx.save();
+      ctx.font = '600 11.5px system-ui, sans-serif';
+      const w = Math.max(...lines.map((t) => ctx.measureText(t).width)) + 14;
+      const hgt = 8 + 14 * lines.length;
+      const x = Math.max(4 + w / 2, Math.min(size.w - 4 - w / 2, cam.X(s.x)));
+      const y = Math.max(4 + hgt / 2, cam.Y(s.y) - 22 - hgt / 2);
+      ctx.fillStyle = c.paper;
+      ctx.globalAlpha = 0.9;
+      ctx.beginPath();
+      ctx.roundRect(x - w / 2, y - hgt / 2, w, hgt, 9);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      lines.forEach((t, i) => {
+        ctx.fillStyle = i ? c.lava : c.ink;
+        ctx.fillText(t, x, y - (lines.length - 1) * 7 + i * 14 + 0.5);
+      });
+      ctx.restore();
+    }
+
+    drawRoute(x: number, ps: P[]) {
+      const c = this.colors;
+      const d = this.d;
+      const co = d.course;
+      const { w, h, dpr } = fitCanvas(this.route);
+      const ctx = this.route.getContext('2d')!;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      const inset = 10;
+      const X = (v: number) => inset + ((Math.max(co.world[0], Math.min(co.world[1], v)) - co.world[0]) / (co.world[1] - co.world[0])) * (w - 2 * inset);
+      const mid = Math.round(h * 0.6) + 0.5;
+      ctx.strokeStyle = c.rule;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(inset, mid);
+      ctx.lineTo(w - inset, mid);
+      ctx.stroke();
+      ctx.fillStyle = c.stone;
+      ctx.fillRect(X(co.start[0]), mid - 5, Math.max(3, X(co.start[1]) - X(co.start[0])), 8);
+      ctx.fillStyle = c.flag;
+      ctx.fillRect(X(co.target[0]), mid - 5, Math.max(3, X(co.target[1]) - X(co.target[0])), 8);
+      const dot = (px: number, color: string, y: number) => {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(X(px), y, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      d.frogP.forEach((f: number[], k: number) => d.frogOn[k] && dot(f[0], c.leaf, mid - (k === 1 ? 12 : 9)));
+      for (const q of ps) if (q.on) dot(q.x, q.kind ? c.lava : c.ink, mid);
+      ctx.fillStyle = c.ink;
+      ctx.beginPath();
+      ctx.moveTo(X(x), mid + 1);
+      ctx.lineTo(X(x) - 5, mid + 9);
+      ctx.lineTo(X(x) + 5, mid + 9);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  customElements.define('rl-head', RlHead);
+</script>

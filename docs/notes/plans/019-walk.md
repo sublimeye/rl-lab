@@ -194,3 +194,6 @@ simulator's speed before planning any long run.
   specialists. Practice always shortened the same leg. More legs do delay take-off, in all three (two 0.9 to 1.1, three 1.2 to 1.6,
   four 1.5 to 1.9 m/s).
 - 2026-12-12: post written, every figure checked against `nets/post.json`. Loose ends are in `gaps.md`.
+- 2026-12-14 (during 020): the live page threw "Cannot read properties of null" on load: the loop could start before the
+  network had loaded. Fixed in `WalkGame.astro` (no loop until the creature exists). My 019 report had said no console
+  errors; that check missed it.
